@@ -3,3 +3,10 @@
 /ruby/vendor/
 *.gem
 .DS_Store
+/typescript/node_modules/
+/typescript/dist/
+/python/dist/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/

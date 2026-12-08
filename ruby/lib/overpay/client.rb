@@ -22,6 +22,7 @@ module Overpay
   class Client
     include Flows::Pay
     include Flows::Delivered
+    include Flows::Amazon
 
     DEFAULT_USER_AGENT = "overpay-ruby/#{VERSION}".freeze
 

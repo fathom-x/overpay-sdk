@@ -40,13 +40,14 @@ module Overpay
     QUOTE_NOT_ACTIVE = "quote_not_active"
     CHECKOUT_INVALID = "checkout_invalid"
     CHECKOUT_INCOMPLETE = "checkout_incomplete"
+    NOT_RENEWABLE = "not_renewable"
     IDEMPOTENCY_KEY_INVALID = "idempotency_key_invalid"
     IDEMPOTENCY_KEY_REUSED = "idempotency_key_reused"
     IDEMPOTENCY_REQUEST_IN_PROGRESS = "idempotency_request_in_progress"
     UPSTREAM_ERROR = "upstream_error"
     UPSTREAM_UNAVAILABLE = "upstream_unavailable"
 
-    ALL = [UNAUTHORIZED, TOKEN_REQUIRED, NIP98_INVALID, NIP98_ADDRESS_MISMATCH, FORBIDDEN, NOT_FOUND, VALIDATION_FAILED, INVALID_PARAMETER, INVALID_CURSOR, INVALID_STATUS_FILTER, INVALID_AMOUNT, PAYER_ADDRESS_REQUIRED, CONFLICT, LISTING_UNAVAILABLE, SELLER_CRYPTO_MISSING, UNKNOWN_VARIANT, INVALID_CLIENT_SESSION_ID, DUPLICATE_SETTLEMENT, INVALID_AUTHORIZATION, CONFLICTING_AUTHORIZATION, AUTHORIZATION_REQUIRES_CREDITS, AUTHORIZATION_NOT_SUPPORTED, AUTHORIZATION_OUT_OF_BOUNDS, AUTHORIZATION_CLOSED, AUTHORIZATION_LISTING_MISMATCH, AUTHORIZATION_EXHAUSTED, INSUFFICIENT_CREDITS, NO_CREDITS, ORDER_NOT_PAYABLE, REDEMPTION_FAILED, QUOTE_REQUIRED, QUOTE_NOT_ACTIVE, CHECKOUT_INVALID, CHECKOUT_INCOMPLETE, IDEMPOTENCY_KEY_INVALID, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, UPSTREAM_ERROR, UPSTREAM_UNAVAILABLE].freeze
+    ALL = [UNAUTHORIZED, TOKEN_REQUIRED, NIP98_INVALID, NIP98_ADDRESS_MISMATCH, FORBIDDEN, NOT_FOUND, VALIDATION_FAILED, INVALID_PARAMETER, INVALID_CURSOR, INVALID_STATUS_FILTER, INVALID_AMOUNT, PAYER_ADDRESS_REQUIRED, CONFLICT, LISTING_UNAVAILABLE, SELLER_CRYPTO_MISSING, UNKNOWN_VARIANT, INVALID_CLIENT_SESSION_ID, DUPLICATE_SETTLEMENT, INVALID_AUTHORIZATION, CONFLICTING_AUTHORIZATION, AUTHORIZATION_REQUIRES_CREDITS, AUTHORIZATION_NOT_SUPPORTED, AUTHORIZATION_OUT_OF_BOUNDS, AUTHORIZATION_CLOSED, AUTHORIZATION_LISTING_MISMATCH, AUTHORIZATION_EXHAUSTED, INSUFFICIENT_CREDITS, NO_CREDITS, ORDER_NOT_PAYABLE, REDEMPTION_FAILED, QUOTE_REQUIRED, QUOTE_NOT_ACTIVE, CHECKOUT_INVALID, CHECKOUT_INCOMPLETE, NOT_RENEWABLE, IDEMPOTENCY_KEY_INVALID, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, UPSTREAM_ERROR, UPSTREAM_UNAVAILABLE].freeze
 
     def self.known?(value)
       ALL.include?(value)
@@ -183,6 +184,23 @@ module Overpay
     end
   end
 
+  # A service lease's lifecycle state (`order.service_lease.status`).
+  module ServiceLeaseStatus
+    PROVISIONING = "provisioning"
+    ACTIVE = "active"
+    EXPIRING = "expiring"
+    EXPIRED = "expired"
+    ARCHIVED = "archived"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+    ALL = [PROVISIONING, ACTIVE, EXPIRING, EXPIRED, ARCHIVED, FAILED, CANCELLED].freeze
+
+    def self.known?(value)
+      ALL.include?(value)
+    end
+  end
+
   # How a listing is bought: `fixed_price`, `request_quote` (the seller prices it first) or `service_lease`.
   module ListingType
     FIXED_PRICE = "fixed_price"
@@ -223,6 +241,7 @@ module Overpay
     "acceptQuote" => Operation.new(id: "acceptQuote", method: "POST", path: "/api/v1/orders/{id}/accept_quote", audience: "buyer"),
     "updateCheckout" => Operation.new(id: "updateCheckout", method: "PATCH", path: "/api/v1/orders/{id}/checkout", audience: "buyer"),
     "declineQuote" => Operation.new(id: "declineQuote", method: "POST", path: "/api/v1/orders/{id}/decline_quote", audience: "buyer"),
+    "renewServiceLease" => Operation.new(id: "renewServiceLease", method: "POST", path: "/api/v1/orders/{id}/renew", audience: "buyer"),
     "sellerListListings" => Operation.new(id: "sellerListListings", method: "GET", path: "/api/v1/seller/listings", audience: "seller"),
     "sellerCreateListing" => Operation.new(id: "sellerCreateListing", method: "POST", path: "/api/v1/seller/listings", audience: "seller"),
     "sellerGetListing" => Operation.new(id: "sellerGetListing", method: "GET", path: "/api/v1/seller/listings/{id}", audience: "seller"),
@@ -237,6 +256,7 @@ module Overpay
     "sellerGetOrder" => Operation.new(id: "sellerGetOrder", method: "GET", path: "/api/v1/seller/orders/{id}", audience: "seller"),
     "sellerCancelOrder" => Operation.new(id: "sellerCancelOrder", method: "PATCH", path: "/api/v1/seller/orders/{id}/cancel", audience: "seller"),
     "sellerDeliverOrder" => Operation.new(id: "sellerDeliverOrder", method: "PATCH", path: "/api/v1/seller/orders/{id}/deliver", audience: "seller"),
+    "sellerUpdateDeliveryEstimate" => Operation.new(id: "sellerUpdateDeliveryEstimate", method: "PATCH", path: "/api/v1/seller/orders/{id}/delivery_estimate", audience: "seller"),
     "sellerFailOrder" => Operation.new(id: "sellerFailOrder", method: "PATCH", path: "/api/v1/seller/orders/{id}/fail", audience: "seller"),
     "sellerGetOrderLog" => Operation.new(id: "sellerGetOrderLog", method: "GET", path: "/api/v1/seller/orders/{id}/log", audience: "seller"),
     "sellerAppendOrderLog" => Operation.new(id: "sellerAppendOrderLog", method: "POST", path: "/api/v1/seller/orders/{id}/log", audience: "seller"),

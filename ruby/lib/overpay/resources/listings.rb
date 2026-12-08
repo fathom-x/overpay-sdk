@@ -19,6 +19,13 @@ module Overpay
       def get(id, auth: Auth::NONE)
         model(Models::Listing, execute(Request.get("/api/v1/listings/#{segment(id)}"), auth_for(auth)))
       end
+
+      # The listing an Amazon order is placed on (`GET /api/v1/listings/amazon`):
+      # a request_quote listing whose buyer note is the product link. Its id
+      # differs per marketplace, so ask for it rather than keeping it.
+      def amazon(auth: Auth::NONE)
+        get("amazon", auth: auth)
+      end
     end
   end
 end

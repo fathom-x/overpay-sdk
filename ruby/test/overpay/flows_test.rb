@@ -184,6 +184,23 @@ class FlowsTest < Minitest::Test
     error = assert_raises(Overpay::CheckoutInvalid) { @client.checkout(order.id, shipping_address: {}) }
     assert_equal ["name is required"], error.detail(:errors)
   end
+
+  def test_renew_a_service_lease
+    renewed = @client.orders.renew("O1", pay: true)
+    assert_equal "/api/v1/orders/O1/renew", @fake.last_request.path
+    assert_equal({ "pay" => "merchant_credits" }, @fake.last_request.json)
+    refute_nil @fake.last_request.header("Idempotency-Key")
+    assert renewed.paid?
+    lease = renewed.order.service_lease
+    assert lease.live?
+    assert_equal 1, lease.renewal_count
+
+    @client.orders.renew("O1")
+    assert_equal({}, @fake.last_request.json)
+
+    @fake.stub(:post, "/api/v1/orders/O1/renew", status: 422, body: fixture("error_not_renewable"))
+    assert_raises(Overpay::NotRenewable) { @client.orders.renew("O1", pay: true) }
+  end
 end
 
 class FlowsEdgeTest < Minitest::Test
@@ -246,5 +263,66 @@ class FlowsEdgeTest < Minitest::Test
     @client.close
     @client.account.get
     assert_operator @server.accepted, :>=, 3, "close dropped the kept-alive connection"
+  end
+
+  ADDRESS = { first_name: "Ada", last_name: "Lovelace", address_line1: "1 Main St", city: "Austin",
+              state: "TX", zip_code: "78701", country: "US" }.freeze
+
+  def stub_amazon_quote(total_cents: 1234)
+    listing = fixture("listings_show_variants")
+    @fake.stub(:get, "/api/v1/listings/amazon", body: listing)
+    awaiting = fixture("orders_create_awaiting_quote")
+    id = awaiting["data"]["id"]
+    @fake.stub(:post, "/api/v1/orders", status: 201, body: awaiting)
+    quoted = order_body("orders_show_quoted", id: id, total_usd_cents: total_cents)
+    polls = [awaiting, quoted]
+    @fake.stub(:get, "/api/v1/orders/#{id}") { [200, polls.shift || order_body("orders_show_quoted", id: id, payment_status: "paid"), {}] }
+    [id, listing["data"]["seller"]["slug"]]
+  end
+
+  def test_amazon_order_quotes_checks_out_and_pays_at_the_listing_seller
+    id, seller = stub_amazon_quote
+    order = @client.amazon_order(product_url: "https://www.amazon.com/dp/B0EXAMPLE", quantity: 2,
+                                 shipping_address: ADDRESS, max_total_cents: 2000)
+    assert_equal id, order.id
+    create = @fake.requests.find { |r| r.method == "POST" && r.path == "/api/v1/orders" }
+    assert_equal({ "listing_id" => fixture("listings_show_variants")["data"]["id"],
+                   "buyer_note" => "https://www.amazon.com/dp/B0EXAMPLE", "quantity" => 2 }, create.json)
+    checkout = @fake.requests.find { |r| r.method == "PATCH" }
+    assert_equal "Austin", checkout.json.dig("checkout_data", "shipping_address", "city")
+    assert(@fake.requests.any? { |r| r.path == "/api/v1/merchant_credits/#{seller}/redeem" })
+  end
+
+  def test_amazon_order_declines_a_quote_above_the_limit
+    id, = stub_amazon_quote(total_cents: 5000)
+    @fake.stub(:post, "/api/v1/orders/#{id}/decline_quote", body: order_body("orders_show_quote_declined", id: id))
+    error = assert_raises(Overpay::QuoteAboveLimit) do
+      @client.amazon_order(product_url: "B0EXAMPLE", shipping_address: ADDRESS, max_total_cents: 2000)
+    end
+    assert_match(/\$50\.00, above the \$20\.00 limit/, error.message)
+    assert(@fake.requests.any? { |r| r.path.end_with?("/decline_quote") })
+    refute(@fake.requests.any? { |r| r.method == "PATCH" || r.path.end_with?("/redeem") })
+  end
+
+  def test_amazon_order_without_a_price_in_time_leaves_the_request_open
+    awaiting = fixture("orders_create_awaiting_quote")
+    @fake.stub(:get, "/api/v1/listings/amazon", body: fixture("listings_show_variants"))
+    @fake.stub(:post, "/api/v1/orders", status: 201, body: awaiting)
+    @fake.stub(:get, "/api/v1/orders/#{awaiting["data"]["id"]}", body: awaiting)
+    error = assert_raises(Overpay::NotSettled) do
+      @client.amazon_order(product_url: "B0EXAMPLE", shipping_address: ADDRESS, quote_timeout: 0)
+    end
+    assert_equal "awaiting_quote", error.payment_status
+    assert_match(/still open/, error.message)
+  end
+
+  def test_wait_for_delivery_polls_slowly_and_long
+    polls = [order_body(fulfillment_status: "shipping"), order_body(fulfillment_status: "delivered")]
+    @fake.stub(:get, "/api/v1/orders/o1") { [200, polls.shift, {}] }
+    seen = []
+    final = @client.wait_for_delivery("o1") { |event| seen << event.order.fulfillment_status }
+    assert_equal %w[shipping delivered], seen
+    assert final.done?
+    assert_equal 14 * 86_400.0, Overpay::Flows::Amazon::DELIVERY_TIMEOUT
   end
 end

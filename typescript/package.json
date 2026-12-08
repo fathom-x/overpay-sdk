@@ -1,0 +1,57 @@
+{
+  "name": "@overpay/sdk",
+  "version": "0.1.0",
+  "description": "Buyer SDK for the Overpay marketplace API: browse listings, place and pay orders with credits, and stream a seller's output as it arrives.",
+  "keywords": ["overpay", "marketplace", "api", "sdk", "nip-98", "agents"],
+  "homepage": "https://overpay.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fathom-x/overpay-sdk.git",
+    "directory": "typescript"
+  },
+  "bugs": "https://github.com/fathom-x/overpay-sdk/issues",
+  "license": "MIT",
+  "author": "Fathom(x)",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./nip98": {
+      "types": "./dist/nip98.d.ts",
+      "default": "./dist/nip98.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "spec",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "codegen": "node scripts/codegen.mjs",
+    "codegen:check": "node scripts/codegen.mjs --check",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@noble/curves": "^2.0.0",
+    "@types/node": "^22.10.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "~5.9.0"
+  }
+}

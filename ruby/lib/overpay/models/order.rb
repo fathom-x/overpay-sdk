@@ -31,6 +31,29 @@ module Overpay
       booleans :required, :complete
     end
 
+    # The service lease an order provisioned or extended (a service_lease
+    # listing). `handle` (how to reach the resource) is detail only.
+    class ServiceLease < Model
+      fields :id, :status, :kind, :term_minutes, :renewal_count, :renews_service_lease_id, :handle
+      booleans :renewable
+      times :started_at, :expires_at, :read_only_until
+
+      # Running, and so extended in place by a renewal.
+      def live?
+        [ServiceLeaseStatus::ACTIVE, ServiceLeaseStatus::EXPIRING].include?(status)
+      end
+
+      # Lapsed: a renewal re-provisions a fresh lease.
+      def expired?
+        [ServiceLeaseStatus::EXPIRED, ServiceLeaseStatus::ARCHIVED].include?(status)
+      end
+
+      # Seconds until `expires_at` (never negative), or nil without one.
+      def seconds_remaining(now: Time.now)
+        expires_at && [expires_at - now, 0].max
+      end
+    end
+
     # An order. List responses carry the summary fields; `orders.get` (and
     # a list by `ids`) adds the detail fields: the deliverable, inline or
     # offloaded, and a streaming seller's output so far.
@@ -39,15 +62,17 @@ module Overpay
              :refund_status, :fulfillment_error, :spend_authorization_id, :platform_fee_usd, :buyer_note,
              :variant_key, :client_session_id, :order_url, :delivered_content_type, :tracking_number, :carrier,
              :tracking_url, :delivery_skew_seconds, :settlement_tx_hash, :delivered_content, :delivered_content_url,
-             :delivered_content_byte_size, :delivered_content_filename, :partial_seq, :partial_content, :quantity
+             :delivered_content_byte_size, :delivered_content_filename, :partial_seq, :partial_content, :quantity,
+             :renews_service_lease_id
       cents :product_price_cents, :total_usd_cents, :settled_amount_cents, :refunded_cents, :authorized_cents,
             :captured_cents, :released_cents, :seller_revenue_cents, :platform_fee_cents
       booleans :free
-      times :created_at, :paid_at, :delivered_at, :expected_delivered_at
+      times :created_at, :paid_at, :delivered_at, :expected_delivered_at, :estimated_delivery_at
       has_one :rejection, Rejection
       has_one :listing, OrderListingRef
       has_one :quote, Quote
       has_one :checkout, Checkout
+      has_one :service_lease, ServiceLease
 
       # Delivered, failed, cancelled or rejected: nothing more will happen.
       def terminal?

@@ -4,7 +4,8 @@ require "json"
 
 module Overpay
   module Resources
-    # Orders: list, read, place, and the quote / checkout steps.
+    # Orders: list, read, place, the quote / checkout steps, and renewing a
+    # service lease.
     class Orders < Base
       PAY_WITH_CREDITS = "merchant_credits"
 
@@ -74,6 +75,21 @@ module Overpay
         request = Request.patch("/api/v1/orders/#{segment(id)}/checkout", json: { "checkout_data" => checkout_data },
                                                                            idempotency_key: client.auto_idempotency_key)
         model(Models::Order, execute(request, auth_for(auth)))
+      end
+
+      # Buy another term of the service lease order `id` holds (or renewed):
+      # a new prepaid `service_renewal` order. `pay: true` settles it with
+      # credits in the same request. Paid, a live lease is extended in place
+      # (`created.order.service_lease.expires_at` is the new expiry); a
+      # lapsed one is re-provisioned by the seller (`awaiting_seller`, and
+      # the new lease appears on the renewal once active). 422
+      # `not_renewable` (Overpay::NotRenewable) when it can't be renewed.
+      def renew(id, pay: nil, idempotency_key: nil, auth: nil)
+        body = {}
+        body["pay"] = PAY_WITH_CREDITS if !pay.nil? && pay != false
+        request = Request.post("/api/v1/orders/#{segment(id)}/renew", json: body,
+                                                                       idempotency_key: idempotency_key || client.auto_idempotency_key)
+        model(Models::CreatedOrder, execute(request, auth_for(auth)))
       end
     end
   end
