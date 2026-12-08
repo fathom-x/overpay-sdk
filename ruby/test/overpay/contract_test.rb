@@ -15,7 +15,7 @@ class ContractTest < Minitest::Test
     "listListings" => "listings.list", "getListing" => "listings.get", "getSeller" => "sellers.get",
     "listOrders" => "orders.list", "createOrder" => "orders.create", "getOrder" => "orders.get",
     "acceptQuote" => "orders.accept_quote", "declineQuote" => "orders.decline_quote",
-    "updateCheckout" => "orders.update_checkout",
+    "updateCheckout" => "orders.update_checkout", "renewServiceLease" => "orders.renew",
     "createSpendAuthorization" => "spend_authorizations.create", "getSpendAuthorization" => "spend_authorizations.get",
     "closeSpendAuthorization" => "spend_authorizations.close",
     "listMerchantCredits" => "credits.list", "listMerchantCreditTransactions" => "credits.transactions",
@@ -34,7 +34,7 @@ class ContractTest < Minitest::Test
     "getSeller" => [:data, Overpay::Models::Seller], "listOrders" => [:page, Overpay::Models::Order],
     "getOrder" => [:data, Overpay::Models::Order], "createOrder" => [:whole, Overpay::Models::CreatedOrder],
     "acceptQuote" => [:data, Overpay::Models::Order], "declineQuote" => [:data, Overpay::Models::Order],
-    "updateCheckout" => [:data, Overpay::Models::Order],
+    "updateCheckout" => [:data, Overpay::Models::Order], "renewServiceLease" => [:whole, Overpay::Models::CreatedOrder],
     "createSpendAuthorization" => [:data, Overpay::Models::SpendAuthorization],
     "getSpendAuthorization" => [:data, Overpay::Models::SpendAuthorization],
     "closeSpendAuthorization" => [:data, Overpay::Models::SpendAuthorization],
@@ -137,6 +137,20 @@ class ContractTest < Minitest::Test
     offloaded = Overpay::Models::Order.from_body(Overpay::Testing.fixture("orders_show_offloaded"))
     assert offloaded.offloaded? && offloaded.delivered?
     assert_equal 20, offloaded.delivered_content_byte_size
+    assert_nil offloaded.service_lease
+
+    leased = Overpay::Models::Order.from_body(Overpay::Testing.fixture("orders_show_service_lease"))
+    lease = leased.service_lease
+    assert lease.live? && lease.renewable?
+    refute lease.expired?
+    assert_equal "server", lease.kind
+    assert_kind_of Time, lease.expires_at
+    assert_equal "ssh", lease.handle["type"]
+
+    renewed = Overpay::Models::CreatedOrder.from_body(Overpay::Testing.fixture("orders_renew_extended"))
+    assert renewed.paid?
+    assert_equal renewed.order.renews_service_lease_id, renewed.order.service_lease.id
+    assert_equal 1, renewed.order.service_lease.renewal_count
 
     partial = Overpay::Models::Order.from_body(Overpay::Testing.fixture("orders_show_partial"))
     assert_equal 1, partial.partial_seq

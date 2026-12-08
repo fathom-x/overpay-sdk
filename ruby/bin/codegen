@@ -41,7 +41,9 @@ module Overpay
       ["RefundStatus", "/components/schemas/Order/properties/refund_status",
        "How much of an order's payment came back to the buyer."],
       ["CreditTransactionType", "/components/schemas/MerchantCreditTransaction/properties/type",
-       "The direction of a credit-ledger movement."]
+       "The direction of a credit-ledger movement."],
+      ["ServiceLeaseStatus", "/components/schemas/ServiceLeaseStatus",
+       "A service lease's lifecycle state (`order.service_lease.status`)."]
     ].freeze
 
     # Enums that only exist once the marketplace carries them; rendered when

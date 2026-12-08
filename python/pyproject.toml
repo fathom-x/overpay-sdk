@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "overpay"
+version = "0.1.0"
+description = "Buyer SDK for the Overpay marketplace API: browse listings, place and pay orders with credits, and stream a seller's output as it arrives."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Fathom(x)" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["overpay", "marketplace", "api", "sdk", "nip-98", "agents"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: Office/Business :: Financial",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+# NIP-98 request signing (secp256k1 Schnorr).
+nip98 = ["coincurve>=20"]
+
+[project.urls]
+Homepage = "https://overpay.com/docs"
+Documentation = "https://overpay.com/docs"
+Source = "https://github.com/fathom-x/overpay-sdk/tree/main/python"
+Issues = "https://github.com/fathom-x/overpay-sdk/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/overpay"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/overpay", "tests", "scripts", "README.md", "LICENSE"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/overpay/__init__.py" = ["F401"]
+"src/overpay/generated.py" = ["E501"]
+"scripts/codegen.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/overpay"]
+strict_optional = true

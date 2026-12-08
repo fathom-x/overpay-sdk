@@ -1,0 +1,144 @@
+name: Release
+
+# Publishes one SDK when its tag is pushed, and only then:
+#
+#   ruby-v0.1.0        the overpay gem to RubyGems
+#   rust-v0.1.0        overpay-nip98, then overpay-sdk, to crates.io
+#   typescript-v0.1.0  @overpay/sdk to npm
+#   python-v0.1.0      overpay to PyPI
+#
+# The tag's version must equal the package's own. Every registry is reached
+# with trusted publishing (a short-lived token from GitHub's OIDC), so no
+# registry token is stored here. Each job runs in the "release" environment:
+# add required reviewers to it in Settings > Environments to approve each
+# release by hand. See RELEASING.md.
+
+on:
+  push:
+    tags:
+      - "ruby-v*"
+      - "rust-v*"
+      - "typescript-v*"
+      - "python-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ruby:
+    if: startsWith(github.ref_name, 'ruby-v')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: ruby
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install libsecp256k1
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libsecp256k1-dev
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: ruby
+      - name: Tag matches the gem's version
+        run: |
+          version=$(ruby -e 'require "./lib/overpay/version"; print Overpay::VERSION')
+          test "ruby-v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME, gem $version"; exit 1; }
+      - run: bin/codegen --check
+      - run: bundle exec rake test
+        env:
+          OVERPAY_REQUIRE_SECP256K1: "1"
+      - uses: rubygems/configure-rubygems-credentials@v1.0.0
+      - run: gem build overpay.gemspec
+      - run: gem push overpay-*.gem
+
+  rust:
+    if: startsWith(github.ref_name, 'rust-v')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tag matches the workspace version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "overpay-sdk") | .version')
+          test "rust-v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME, crate $version"; exit 1; }
+      - run: cargo test --workspace --locked
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      # overpay-sdk depends on overpay-nip98, so nip98 goes first.
+      - run: cargo publish --locked -p overpay-nip98
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      - run: cargo publish --locked -p overpay-sdk
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  typescript:
+    if: startsWith(github.ref_name, 'typescript-v')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - name: Tag matches the package version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "typescript-v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME, package $version"; exit 1; }
+      - run: npm ci
+      - run: npm run codegen:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm publish --access public --provenance
+
+  python:
+    if: startsWith(github.ref_name, 'python-v')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Tag matches the package version
+        working-directory: python
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          test "python-v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME, package $version"; exit 1; }
+      - working-directory: python
+        run: |
+          pip install -e '.[nip98]' build
+          python scripts/codegen.py --check
+          python -m unittest discover -s tests -t .
+          python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist

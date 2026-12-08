@@ -32,6 +32,14 @@ class ModelsTest < Minitest::Test
     assert_nil Overpay::Models::Order.new(base.merge("delivered_content" => nil)).delivered_json
   end
 
+  def test_order_reads_the_seller_delivery_estimate
+    base = fixture("orders_show_delivered")["data"]
+    assert_nil Overpay::Models::Order.new(base).estimated_delivery_at
+    order = Overpay::Models::Order.new(base.merge("estimated_delivery_at" => "2026-12-02T00:00:00Z"))
+    assert_equal Time.utc(2026, 12, 2), order.estimated_delivery_at
+    assert_empty order.extra
+  end
+
   def test_order_quote_and_checkout_predicates
     base = fixture("orders_show_delivered")["data"]
     bare = Overpay::Models::Order.new(base.reject { |k, _| %w[quote checkout].include?(k) })

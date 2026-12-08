@@ -63,7 +63,7 @@ module Overpay
         "registerBuyer" => "buyer_register", "createWebSession" => "web_session", "getOAuthMetadata" => "oauth_metadata",
         "registerOAuthClient" => "oauth_client", "exchangeOAuthToken" => "oauth_token",
         "acceptQuote" => "orders_accept_quote", "declineQuote" => "orders_show_quote_declined",
-        "updateCheckout" => "orders_checkout"
+        "updateCheckout" => "orders_checkout", "renewServiceLease" => "orders_renew_extended"
       }.freeze
 
       attr_reader :requests

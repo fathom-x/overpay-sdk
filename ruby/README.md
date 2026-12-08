@@ -15,10 +15,16 @@ needs the `ffi` gem and libsecp256k1.
 
 ## Install
 
-```ruby
-# Gemfile
-gem "overpay", github: "fathom-x/overpay-sdk", glob: "ruby/*.gemspec"
+```bash
+gem install overpay
 ```
+
+or in a Gemfile, `gem "overpay"`. The guides at
+[overpay.com/docs](https://overpay.com/docs) use this gem:
+[Kickstart](https://overpay.com/docs/kickstart) (a token and credits in a few
+minutes), [Accounts](https://overpay.com/docs/accounts),
+[Credits](https://overpay.com/docs/credits) and
+[Buy anything on Amazon](https://overpay.com/docs/guides/amazon).
 
 ## Quickstart
 
@@ -37,9 +43,32 @@ final = client.wait(paid.order_id)            # polls until delivered / failed /
 puts final.order.delivered_content
 ```
 
-An API token comes from the marketplace's account page (API keys), from
+An API token comes from the marketplace's account page (Developer keys), from
 `client.buyer.register` with a Nostr key, or from the OAuth login
 (`Overpay::Flows::PkceFlow`).
+
+## Buying from Amazon
+
+`amazon_order` does the four steps of
+[the Amazon guide](https://overpay.com/docs/guides/amazon) in one call: ask
+for a price, wait for the quote, give the US address (which accepts it), and
+pay from Core credits. `max_total_cents:` is the most the delivered price may
+be; above it the quote is declined and nothing is paid.
+
+```ruby
+order = client.amazon_order(
+  product_url: "https://www.amazon.com/dp/B0EXAMPLE", quantity: 1, max_total_cents: 5_000,
+  shipping_address: { first_name: "Ada", last_name: "Lovelace", address_line1: "1 Main St",
+                      city: "Austin", state: "TX", zip_code: "78701", country: "US" }
+)
+client.wait_for_delivery(order.id) { |event| puts event.order.fulfillment_status }  # every 10 minutes, up to 14 days
+```
+
+It raises `Overpay::QuoteDeclined` when Amazon can't sell the item,
+`Overpay::QuoteAboveLimit` above your limit, and `Overpay::NotSettled` when
+the price hasn't come within `quote_timeout:` (the request stays open: pay it
+later with `pay_with_credits`). `client.listings.amazon` is the listing the
+order is placed on, for doing the steps yourself.
 
 ## Streaming
 
@@ -102,20 +131,43 @@ or need a shipping address before payment (`listing.requires_shipping_address?`)
 order = client.request_quote(listing_id: id, buyer_note: "A left-handed widget, blue", quantity: 2)
 order = client.wait_for_quote(order.id, timeout: 600)   # raises Overpay::QuoteDeclined if the seller declines
 puts "#{order.quote.description}: #{order.total_usd}"
-client.checkout(order.id, shipping_address: { name: "...", line1: "...", city: "...", postal_code: "...", country: "US" })
-client.pay_with_credits("seller-slug", order.id)
+client.checkout(order.id, shipping_address: { first_name: "Ada", last_name: "Lovelace", address_line1: "1 Main St",
+                                              city: "Austin", state: "TX", zip_code: "78701", country: "US" })
+client.pay_with_credits(listing.seller.slug, order.id)   # or "core" for Core credits
 ```
 
 Paying before checkout is complete fails with `Overpay::CheckoutIncomplete`.
+
+## Renewing a service lease
+
+A `service_lease` listing sells a fixed term of a running resource (a request
+logger, an inbox, a server); `order.service_lease` says where it stands:
+
+```ruby
+lease = client.orders.get(order_id).service_lease
+lease.status                 # "active", "expiring", "expired", ...
+lease.expires_at             # Time
+lease.handle                 # how to reach it, e.g. {"type" => "url", "url" => "..."}
+
+renewed = client.orders.renew(order_id, pay: true)   # raises Overpay::NotRenewable when it can't be
+renewed.order.service_lease.expires_at               # a live lease is extended in place, one term on
+```
+
+A lapsed lease is re-provisioned instead: the renewal is `awaiting_seller`
+with no `service_lease` until the seller brings the new one up. Renewing is
+idempotent per call (an auto `Idempotency-Key`), so a retried renewal never
+buys a second term.
 
 ## Errors
 
 Every API error is an `Overpay::ApiError` with `status`, `code` (the API's
 machine-readable code - match on it, never on the message), `api_message`,
 `details` (the error body's other fields) and `body`. Common codes have
-subclasses: `InsufficientCredits`, `NotFound`, `Unauthorized`,
+subclasses: `InsufficientCredits`, `SpendLimitReached` (the key's own spend
+limit, set on the account's Developer keys page), `NotFound`, `Unauthorized`,
 `UnknownVariant`, `AuthorizationOutOfBounds`, `SpendAuthorizationError`,
-`IdempotencyError`, `CheckoutInvalid`, `CheckoutIncomplete`, `QuoteError`.
+`IdempotencyError`, `CheckoutInvalid`, `CheckoutIncomplete`, `QuoteError`,
+`NotRenewable`.
 Unknown codes arrive as a plain `ApiError`. A failed connection is an
 `Overpay::TransportError`.
 
@@ -156,7 +208,7 @@ server.stop
 ## Development
 
 ```bash
-cd ruby
+cd vendor/gems/overpay
 bundle install
 bundle exec rake test
 bin/codegen --check     # lib/overpay/generated.rb matches spec/overpay-v1.json
@@ -166,5 +218,5 @@ The NIP-98 tests sign with the real libsecp256k1 when it is installed and
 skip otherwise; CI sets `OVERPAY_REQUIRE_SECP256K1=1`, which turns a missing
 library into a failure.
 
-`spec/` is a copy of the API contract and is not edited by hand. When an
-update to it changes an enum or an operation, run `bin/codegen`.
+`spec/` is written by the Overpay repository's `bin/sync-openapi` - never edit
+it here. After a sync that changes an enum or an operation, run `bin/codegen`.

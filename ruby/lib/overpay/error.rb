@@ -69,6 +69,7 @@ module Overpay
     def self.class_for(code, status)
       case code
       when "insufficient_credits", "no_credits" then InsufficientCredits
+      when "spend_limit_reached" then SpendLimitReached
       when "not_found" then NotFound
       when "unauthorized", "token_required", "nip98_invalid", "nip98_address_mismatch" then Unauthorized
       when "forbidden" then Forbidden
@@ -79,6 +80,7 @@ module Overpay
       when "checkout_invalid" then CheckoutInvalid
       when "checkout_incomplete" then CheckoutIncomplete
       when "quote_required", "quote_not_active" then QuoteError
+      when "not_renewable" then NotRenewable
       when /\Aidempotency_/ then IdempotencyError
       when nil
         case status
@@ -166,6 +168,10 @@ module Overpay
   end
 
   class InsufficientCredits < ApiError; end
+  # The key's own spend limit (set on the account's Developer keys page)
+  # doesn't cover the order. `detail_cents(:remaining_cents)` is what it may
+  # still spend, `detail(:resets_at)` when a daily limit starts again.
+  class SpendLimitReached < ApiError; end
   class NotFound < ApiError; end
   class Unauthorized < ApiError; end
   class Forbidden < ApiError; end
@@ -176,6 +182,7 @@ module Overpay
   class CheckoutInvalid < ApiError; end
   class CheckoutIncomplete < ApiError; end
   class QuoteError < ApiError; end
+  class NotRenewable < ApiError; end
 
   # An order exists but isn't paid (e.g. credits ran short). It stays
   # pending and lapses on its own.
@@ -198,6 +205,19 @@ module Overpay
     def initialize(order)
       @order = order
       super("quote for order #{order.id} was declined#{": #{order.quote&.decline_reason}" if order.quote&.decline_reason}")
+    end
+  end
+
+  # A quote above the most the caller would pay (`amazon_order`'s
+  # `max_total_cents:`). The quote was declined and nothing was paid.
+  class QuoteAboveLimit < Error
+    attr_reader :order, :max_total_cents
+
+    def initialize(order, max_total_cents)
+      @order = order
+      @max_total_cents = max_total_cents
+      super("quote for order #{order.id} is #{Money.format_usd(order.total_usd_cents)}, above the " \
+            "#{Money.format_usd(max_total_cents)} limit; it was declined")
     end
   end
 
