@@ -33,6 +33,7 @@ export const ErrorCode = {
   NO_CREDITS: "no_credits",
   ORDER_NOT_PAYABLE: "order_not_payable",
   REDEMPTION_FAILED: "redemption_failed",
+  SPEND_LIMIT_REACHED: "spend_limit_reached",
   QUOTE_REQUIRED: "quote_required",
   QUOTE_NOT_ACTIVE: "quote_not_active",
   CHECKOUT_INVALID: "checkout_invalid",

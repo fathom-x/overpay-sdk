@@ -157,6 +157,11 @@ export interface paths {
          *     shipping address) must be checked out before payment: paying first
          *     fails with `checkout_incomplete` (reported in `payment` here, or as
          *     a 422 from the redeem endpoint).
+         *
+         *     A developer key may carry a spend limit (set on the account's
+         *     Developer keys page). An order it can't cover is not paid: `payment`
+         *     reports `failed` with `spend_limit_reached`, and an order with an
+         *     authorization is cancelled with a 402 `spend_limit_reached`.
          */
         post: operations["createOrder"];
         delete?: never;
@@ -480,6 +485,10 @@ export interface paths {
          *     organization's, for a seller in one). `seller_slug` may be the
          *     seller's slug or an organization's (`core` for Core credits);
          *     an unknown slug is a 404.
+         *
+         *     A developer key with a spend limit pays only an order that fits in
+         *     what the limit has left (all of what is due, or nothing): otherwise
+         *     402 `spend_limit_reached`, and nothing is redeemed.
          */
         post: operations["redeemMerchantCredits"];
         delete?: never;
@@ -978,8 +987,20 @@ export interface components {
             /** @description Human-readable message. Don't match on it. */
             error: string;
             code: components["schemas"]["ErrorCode"];
-            /** @description authorization_closed / authorization_listing_mismatch / authorization_exhausted */
+            /** @description authorization_closed / authorization_listing_mismatch / authorization_exhausted / spend_limit_reached (what the key may still spend) */
             remaining_cents?: components["schemas"]["Cents"];
+            /** @description spend_limit_reached - the key's limit, in whole cents */
+            spend_limit_cents?: number;
+            /**
+             * @description spend_limit_reached - per UTC day, or in total
+             * @enum {string}
+             */
+            spend_limit_period?: "day" | "total";
+            /**
+             * Format: date-time
+             * @description spend_limit_reached - when a daily limit starts again (midnight UTC); null for a total limit
+             */
+            resets_at?: string | null;
             /** @description authorization_out_of_bounds */
             min_authorization_cents?: number | null;
             /** @description authorization_out_of_bounds */
@@ -1001,7 +1022,7 @@ export interface components {
          * @description Machine-readable error code. New codes may be added; treat unknown ones as generic failures.
          * @enum {string}
          */
-        ErrorCode: "unauthorized" | "token_required" | "nip98_invalid" | "nip98_address_mismatch" | "forbidden" | "not_found" | "validation_failed" | "invalid_parameter" | "invalid_cursor" | "invalid_status_filter" | "invalid_amount" | "payer_address_required" | "conflict" | "listing_unavailable" | "seller_crypto_missing" | "unknown_variant" | "invalid_client_session_id" | "duplicate_settlement" | "invalid_authorization" | "conflicting_authorization" | "authorization_requires_credits" | "authorization_not_supported" | "authorization_out_of_bounds" | "authorization_closed" | "authorization_listing_mismatch" | "authorization_exhausted" | "insufficient_credits" | "no_credits" | "order_not_payable" | "redemption_failed" | "quote_required" | "quote_not_active" | "checkout_invalid" | "checkout_incomplete" | "not_renewable" | "idempotency_key_invalid" | "idempotency_key_reused" | "idempotency_request_in_progress" | "upstream_error" | "upstream_unavailable";
+        ErrorCode: "unauthorized" | "token_required" | "nip98_invalid" | "nip98_address_mismatch" | "forbidden" | "not_found" | "validation_failed" | "invalid_parameter" | "invalid_cursor" | "invalid_status_filter" | "invalid_amount" | "payer_address_required" | "conflict" | "listing_unavailable" | "seller_crypto_missing" | "unknown_variant" | "invalid_client_session_id" | "duplicate_settlement" | "invalid_authorization" | "conflicting_authorization" | "authorization_requires_credits" | "authorization_not_supported" | "authorization_out_of_bounds" | "authorization_closed" | "authorization_listing_mismatch" | "authorization_exhausted" | "insufficient_credits" | "no_credits" | "order_not_payable" | "redemption_failed" | "spend_limit_reached" | "quote_required" | "quote_not_active" | "checkout_invalid" | "checkout_incomplete" | "not_renewable" | "idempotency_key_invalid" | "idempotency_key_reused" | "idempotency_request_in_progress" | "upstream_error" | "upstream_unavailable";
         /** @enum {string} */
         PaymentStatus: "awaiting_quote" | "quoted" | "pending" | "paid" | "expired" | "cancelled";
         /** @enum {string} */
@@ -1016,10 +1037,10 @@ export interface components {
          */
         ListingType: "fixed_price" | "request_quote" | "service_lease";
         /**
-         * @description Where a credit load came from - a paid load (purchase), a seller's mint or policy top-up (seller_grant), an admin's grant (admin_grant), the welcome credit for a first confirmed email (welcome_grant), or a redeemed gift card (gift_card).
+         * @description Where a credit load came from - a paid load (purchase), a seller's mint or policy top-up (seller_grant), an admin's grant (admin_grant), the welcome credit for a first confirmed email (welcome_grant), a redeemed gift card (gift_card), the first load bonus, given after a first load (first_load_bonus), or what an order cost us less than its buyer paid, given back once it ships (price_difference).
          * @enum {string}
          */
-        CreditSource: "purchase" | "seller_grant" | "admin_grant" | "welcome_grant" | "gift_card";
+        CreditSource: "purchase" | "seller_grant" | "admin_grant" | "welcome_grant" | "gift_card" | "first_load_bonus" | "price_difference";
         SellerRef: {
             name: string;
             slug: string | null;
@@ -1326,7 +1347,7 @@ export interface components {
             status: "fully_paid" | "partial" | "already_paid" | "failed";
             amount_redeemed_cents?: components["schemas"]["Cents"];
             error?: string;
-            /** @description With `failed`: why (e.g. `checkout_incomplete`, `no_credits`). */
+            /** @description With `failed`: why (e.g. `checkout_incomplete`, `no_credits`, `spend_limit_reached`). */
             code?: components["schemas"]["ErrorCode"];
         };
         CreateOrderResponse: {
@@ -1431,7 +1452,7 @@ export interface components {
             /** @enum {string} */
             type: "load" | "spend" | "refund";
             /**
-             * @description Human-readable description: Credit Load, Seller Credit, Admin Credit, Welcome Credit, Gift Card, Order Payment or Refund.
+             * @description Human-readable description: Credit Load, Seller Credit, Admin Credit, Welcome Credit, Gift Card, First Load Bonus, Order Payment or Refund.
              * @example Admin Credit
              */
             label: string;
@@ -1988,7 +2009,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description Credits don't cover the authorization (`insufficient_credits`) */
+            /** @description Credits don't cover the authorization (`insufficient_credits`), or the key's spend limit doesn't (`spend_limit_reached`) */
             402: {
                 headers: {
                     "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
@@ -2496,6 +2517,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description The key's spend limit doesn't cover the order (`spend_limit_reached`) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
         };
