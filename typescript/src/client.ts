@@ -33,7 +33,7 @@ import { Waiter, type WaitEvent, type WaitOptions } from "./flows/waiter.ts";
 import { SpendSession } from "./flows/spend-session.ts";
 import { Wallet } from "./flows/wallet.ts";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.0.1";
 export const DEFAULT_USER_AGENT = `overpay-typescript/${VERSION}`;
 const PAY_WITH_CREDITS = "merchant_credits";
 /** The organization slug of Core credits, which redeem also answers to. */

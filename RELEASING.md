@@ -7,10 +7,10 @@ this repository's release workflow (trusted publishing).
 
 | Tag | Publishes | Install |
 | --- | --- | --- |
-| `ruby-v0.1.0` | the `overpay` gem | `gem install overpay` |
-| `rust-v0.1.0` | `overpay-nip98`, then `overpay-sdk` | `cargo add overpay-sdk` |
-| `typescript-v0.1.0` | `@overpay/sdk` | `npm install @overpay/sdk` |
-| `python-v0.1.0` | `overpay` | `pip install overpay` |
+| `ruby-v0.0.1` | the `overpay` gem | `gem install overpay` |
+| `rust-v0.0.1` | `overpay-nip98`, then `overpay-sdk` | `cargo add overpay-sdk` |
+| `typescript-v0.0.1` | `@overpay/sdk` | `npm install @overpay/sdk` |
+| `python-v0.0.1` | `overpay` | `pip install overpay` |
 
 ## Once, before the first release
 
@@ -24,7 +24,7 @@ this repository's release workflow (trusted publishing).
    `overpay-sdk`, workflow `release.yml`, environment `release`.
 4. **npm:** create the organization `overpay` (npmjs.com > Add organization;
    it owns the `@overpay` scope). npm allows trusted publishing only for a
-   package that exists, so publish 0.1.0 once by hand:
+   package that exists, so publish the first version once by hand:
    `cd typescript && npm ci && npm publish --access public`. Then on the
    package's Settings page add a trusted publisher: GitHub Actions,
    `fathom-x/overpay-sdk`, workflow `release.yml`, environment `release`.
