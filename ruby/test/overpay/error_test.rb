@@ -14,6 +14,17 @@ class ErrorTest < Minitest::Test
     assert_equal "HTTP 500: ", E.from_response(500, "").message
   end
 
+  def test_a_spend_limit_refusal_is_its_own_class
+    body = '{"error":"This key spend limit is $5.00 a day","code":"spend_limit_reached",' \
+           '"spend_limit_cents":500,"spend_limit_period":"day","remaining_cents":1.25,"resets_at":"2026-12-09T00:00:00Z"}'
+    error = E.from_response(402, body)
+    assert_instance_of Overpay::SpendLimitReached, error
+    assert error.known_code?
+    refute error.insufficient_credits?
+    assert_equal BigDecimal("1.25"), error.detail_cents(:remaining_cents)
+    assert_equal "day", error.detail(:spend_limit_period)
+  end
+
   def test_codes_pick_the_subclass_and_keep_the_details
     error = E.from_response(402, fixture_text("error_insufficient_credits"))
     assert_instance_of Overpay::InsufficientCredits, error

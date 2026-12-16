@@ -1,0 +1,38 @@
+{
+  "name": "overpay",
+  "version": "0.0.1",
+  "description": "The Overpay SDK under its short name: everything in @overpay/sdk, re-exported. Install @overpay/sdk directly if you prefer.",
+  "keywords": ["overpay", "marketplace", "api", "sdk"],
+  "homepage": "https://overpay.com/docs/sdks/typescript",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fathom-x/overpay-sdk.git",
+    "directory": "aliases/npm-overpay"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./nip98": {
+      "types": "./nip98.d.ts",
+      "default": "./nip98.js"
+    },
+    "./testing": {
+      "types": "./testing.d.ts",
+      "default": "./testing.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": ["*.js", "*.d.ts", "README.md", "LICENSE"],
+  "dependencies": {
+    "@overpay/sdk": ">=0.0.1 <1.0.0"
+  }
+}
