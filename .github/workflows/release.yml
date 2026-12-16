@@ -56,7 +56,11 @@ jobs:
       - run: bundle exec rake test
         env:
           OVERPAY_REQUIRE_SECP256K1: "1"
-      - uses: rubygems/configure-rubygems-credentials@v1.0.0
+      # owner: the RubyGems account (fathomx, id 236817) a pending trusted
+      # publisher hands a new gem to on its first push; ignored after that.
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: "236817"
       - run: gem build overpay.gemspec
       - run: gem push overpay-*.gem
 
