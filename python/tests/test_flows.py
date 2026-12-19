@@ -6,7 +6,7 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 
 from overpay import (
-    DELIVERY_TIMEOUT, QuoteAboveLimit,
+    DELIVERY_TIMEOUT, DeviceFlow, DeviceSignInFailed, QuoteAboveLimit,
     InsufficientCredits, NotSettled, OAuthStateMismatch, PkceFlow, QuoteDeclined, SpendAuthorizationError, is_paid,
 )
 from overpay.testing import Answer
@@ -150,6 +150,35 @@ class FlowsTest(FakeTestCase):
         self.assertEqual(token["access_token"], "test-token-placeholder")
         self.assertEqual(parse_qs(self.fake.last_request.body.decode())["code_verifier"], [flow.pkce.verifier])
         self.assertNotIn(flow.pkce.verifier, repr(flow.pkce))
+
+    def test_device_flow(self) -> None:
+        flow = DeviceFlow.start(self.client, client_name="owallet")
+        started = {k: v[0] for k, v in parse_qs(self.fake.last_request.body.decode()).items()}
+        self.assertEqual(started["code_challenge"], flow.pkce.challenge)
+        self.assertEqual(started["code_challenge_method"], "S256")
+        self.assertEqual(flow.user_code, "BCDF-GHJK")
+        self.assertTrue(flow.verification_uri_complete.endswith("?code=BCDF-GHJK"))
+
+        self.fake.stub("POST", "/oauth/token", status=400, body={"error": "authorization_pending"})
+        self.fake.stub("POST", "/oauth/token", status=400, body={"error": "slow_down"})
+        self.fake.stub("POST", "/oauth/token", body=fixture("oauth_token"))
+        token = flow.wait()
+        self.assertEqual(token["access_token"], "test-token-placeholder")
+        self.assertEqual(self.clock.sleeps, [5, 5, 10])
+        poll = parse_qs(self.fake.last_request.body.decode())
+        self.assertEqual(poll["grant_type"], ["urn:ietf:params:oauth:grant-type:device_code"])
+        self.assertEqual(poll["code_verifier"], [flow.pkce.verifier])
+
+        flow.finish_with_pasted_code(" pasted\n")
+        paste = parse_qs(self.fake.last_request.body.decode())
+        self.assertEqual(paste["code"], ["pasted"])
+        self.assertEqual(paste["redirect_uri"], ["urn:ietf:wg:oauth:2.0:oob"])
+
+        self.fake.stub("POST", "/oauth/token", status=400, body={"error": "access_denied"})
+        with self.assertRaises(DeviceSignInFailed) as raised:
+            flow.poll()
+        self.assertEqual(raised.exception.reason, "denied")
+        self.assertNotIn(flow.authorization["device_code"], repr(flow))
 
     def test_quote_flow_request_wait_check_out(self) -> None:
         self.fake.stub("POST", "/api/v1/orders", status=201, body=fixture("orders_create_awaiting_quote"))

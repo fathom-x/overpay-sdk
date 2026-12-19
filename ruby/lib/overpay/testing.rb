@@ -58,10 +58,12 @@ module Overpay
         "createSpendAuthorization" => "spend_authorization_create", "getSpendAuthorization" => "spend_authorization_show",
         "closeSpendAuthorization" => "spend_authorization_close", "listMerchantCredits" => "merchant_credits_index",
         "listMerchantCreditTransactions" => "merchant_credit_transactions", "loadCoreCredits" => "merchant_credits_load",
+        "loadCoreCreditsZcash" => "merchant_credits_load_zcash",
         "getMerchantCreditBalance" => "merchant_credits_show", "purchaseMerchantCredits" => "merchant_credit_purchase",
         "redeemMerchantCredits" => "merchant_credits_redeem", "getAccount" => "account_show",
         "registerBuyer" => "buyer_register", "createWebSession" => "web_session", "getOAuthMetadata" => "oauth_metadata",
         "registerOAuthClient" => "oauth_client", "exchangeOAuthToken" => "oauth_token",
+        "startDeviceAuthorization" => "oauth_device_authorization",
         "acceptQuote" => "orders_accept_quote", "declineQuote" => "orders_show_quote_declined",
         "updateCheckout" => "orders_checkout", "renewServiceLease" => "orders_renew_extended"
       }.freeze

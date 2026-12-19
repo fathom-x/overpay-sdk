@@ -19,12 +19,13 @@ class ContractTest < Minitest::Test
     "createSpendAuthorization" => "spend_authorizations.create", "getSpendAuthorization" => "spend_authorizations.get",
     "closeSpendAuthorization" => "spend_authorizations.close",
     "listMerchantCredits" => "credits.list", "listMerchantCreditTransactions" => "credits.transactions",
-    "loadCoreCredits" => "credits.load", "getMerchantCreditBalance" => "credits.balance",
+    "loadCoreCredits" => "credits.load", "loadCoreCreditsZcash" => "credits.load_zcash",
+    "getMerchantCreditBalance" => "credits.balance",
     "purchaseMerchantCredits" => "credits.purchase", "redeemMerchantCredits" => "credits.redeem",
     "getAccount" => "account.get", "registerBuyer" => "buyer.register", "createWebSession" => "buyer.web_session",
     "getOAuthMetadata" => "oauth.metadata", "registerOAuthClient" => "oauth.register_client",
     "authorizeOAuth" => "oauth.authorize_url (browser)", "approveOAuth" => "the user's browser",
-    "exchangeOAuthToken" => "oauth.exchange_code"
+    "exchangeOAuthToken" => "oauth.exchange_code", "startDeviceAuthorization" => "oauth.start_device_authorization"
   }.freeze
 
   # Which model reads each operation's success body, and whether the model
@@ -41,12 +42,14 @@ class ContractTest < Minitest::Test
     "listMerchantCredits" => [:list, Overpay::Models::MerchantCredit],
     "listMerchantCreditTransactions" => [:page, Overpay::Models::CreditTransaction],
     "loadCoreCredits" => [:data, Overpay::Models::CreditLoad],
+    "loadCoreCreditsZcash" => [:data, Overpay::Models::ZcashCreditLoad],
     "getMerchantCreditBalance" => [:data, Overpay::Models::MerchantCreditBalance],
     "purchaseMerchantCredits" => [:data, Overpay::Models::CreditPurchase],
     "redeemMerchantCredits" => [:data, Overpay::Models::Redemption], "getAccount" => [:data, Overpay::Models::Account],
     "registerBuyer" => [:data, Overpay::Models::BuyerRegistration], "createWebSession" => [:data, Overpay::Models::WebSession],
     "getOAuthMetadata" => [:whole, Overpay::Models::OAuthServerMetadata],
-    "registerOAuthClient" => [:whole, Overpay::Models::OAuthClient], "exchangeOAuthToken" => [:whole, Overpay::Models::OAuthToken]
+    "registerOAuthClient" => [:whole, Overpay::Models::OAuthClient], "exchangeOAuthToken" => [:whole, Overpay::Models::OAuthToken],
+    "startDeviceAuthorization" => [:whole, Overpay::Models::OAuthDeviceAuthorization]
   }.freeze
 
   def test_generated_is_fresh

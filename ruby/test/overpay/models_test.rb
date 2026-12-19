@@ -93,7 +93,7 @@ class ModelsTest < Minitest::Test
     assert Overpay::ListingType.known?("request_quote")
     assert_equal "POST", Overpay::OPERATIONS.fetch("acceptQuote").method
     assert_equal "buyer", Overpay::OPERATIONS.fetch("createOrder").audience
-    assert_equal "seller", Overpay::OPERATIONS.fetch("sellerListOrders").audience
+    refute Overpay::OPERATIONS.key?("sellerListOrders"), "the public spec carries no seller API"
     refute Overpay::RetryPolicy.none.retries?
   end
 end

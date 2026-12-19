@@ -43,7 +43,7 @@ After that, a release is: bump the version, merge, push the tag
 - Ruby: `ruby/lib/overpay/version.rb`, and a line in `ruby/CHANGELOG.md`.
 - Rust: `version` (and `overpay-nip98`'s version under
   `[workspace.dependencies]`) in `rust/Cargo.toml`; `cargo update -w`.
-- TypeScript: `typescript/package.json` (`npm version --no-git-tag-version`).
+- TypeScript: `typescript/package.json` and `VERSION` in `typescript/src/client.ts`.
 - Python: `python/pyproject.toml` and `python/src/overpay/_version.py`.
 
 ## Where the code comes from

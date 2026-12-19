@@ -4,6 +4,7 @@ marketplace's own tests pin."""
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -43,6 +44,7 @@ IMPLEMENTED: dict[str, tuple[str, Callable[[overpay.Client], Any], str]] = {
     "listMerchantCredits": ("credits.list", lambda c: c.credits.list(), "data"),
     "listMerchantCreditTransactions": ("credits.transactions", lambda c: c.credits.transactions(), "page"),
     "loadCoreCredits": ("credits.load", lambda c: c.credits.load(amount_cents=500), "data"),
+    "loadCoreCreditsZcash": ("credits.load_zcash", lambda c: c.credits.load_zcash(amount_cents=500), "data"),
     "getMerchantCreditBalance": ("credits.balance", lambda c: c.credits.balance("alice"), "data"),
     "purchaseMerchantCredits": ("credits.purchase", lambda c: c.credits.purchase("alice", amount_cents=500), "data"),
     "redeemMerchantCredits": ("credits.redeem", lambda c: c.credits.redeem("alice", order_id="o1"), "data"),
@@ -56,6 +58,8 @@ IMPLEMENTED: dict[str, tuple[str, Callable[[overpay.Client], Any], str]] = {
     "exchangeOAuthToken": ("oauth.exchange_code",
                            lambda c: c.oauth.exchange_code(code="c", redirect_uri="r", code_verifier="v",
                                                            client_id="i"), "whole"),
+    "startDeviceAuthorization": ("oauth.start_device_authorization",
+                                 lambda c: c.oauth.start_device_authorization(code_challenge="c"), "whole"),
     "authorizeOAuth": ("oauth.authorize_url (browser)", lambda c: None, "browser"),
     "approveOAuth": ("the user's browser", lambda c: None, "browser"),
 }
@@ -114,6 +118,11 @@ def _jsonable(value: Any) -> Any:
 
 
 class ContractTest(FakeTestCase):
+    def test_version_is_the_package_version(self) -> None:
+        match = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text("utf-8"), re.M)
+        assert match is not None
+        self.assertEqual(overpay.__version__, match.group(1))
+
     def test_generated_code_is_current(self) -> None:
         subprocess.run([sys.executable, "scripts/codegen.py", "--check"], cwd=ROOT, check=True, capture_output=True)
 

@@ -24,4 +24,5 @@ export { eachItem } from "./flows/pagination.ts";
 export { SpendSession } from "./flows/spend-session.ts";
 export { Wallet, LOAD_POLL_MS, LOAD_TIMEOUT_MS } from "./flows/wallet.ts";
 export { Pkce, PkceFlow } from "./flows/pkce.ts";
+export { DeviceFlow, DEVICE_CODE_GRANT_TYPE, OOB_REDIRECT_URI } from "./flows/device.ts";
 export type { components, operations, paths } from "./schema.ts";

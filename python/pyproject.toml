@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "overpay"
-version = "0.0.1"
+version = "0.0.2"
 description = "Buyer SDK for the Overpay marketplace API: browse listings, place and pay orders with credits, and stream a seller's output as it arrives."
 readme = "README.md"
 license = "MIT"

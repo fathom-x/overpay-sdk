@@ -263,3 +263,17 @@ export class QuoteAboveLimit extends OverpayError {
 export class OAuthStateMismatch extends OverpayError {
   override name = "OAuthStateMismatch";
 }
+
+/**
+ * A device sign-in ended without a token: the person chose Don't allow
+ * (`reason` "denied") or the code ran out ("expired").
+ */
+export class DeviceSignInFailed extends OverpayError {
+  override name = "DeviceSignInFailed";
+  readonly reason: "denied" | "expired";
+
+  constructor(reason: "denied" | "expired") {
+    super(reason === "denied" ? "the sign-in was not allowed" : "the sign-in code expired before it was approved");
+    this.reason = reason;
+  }
+}

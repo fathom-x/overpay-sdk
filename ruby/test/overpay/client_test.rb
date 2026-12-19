@@ -189,6 +189,11 @@ class ClientTest < Minitest::Test
     load = @client.credits.load(amount_cents: 1000)
     assert_equal({ "amount_cents" => 1000 }, @fake.last_request.json)
     assert_match(/\Alntb/, load.bolt11)
+    zcash = @client.credits.load_zcash(amount_cents: 1000)
+    assert_equal "/api/v1/merchant_credits/load/zcash", @fake.last_request.path
+    assert_equal({ "amount_cents" => 1000 }, @fake.last_request.json)
+    assert_equal "0.25", zcash.amount_zec
+    assert_match(/\Azcash:/, zcash.payment_uri)
     page = @client.credits.transactions(since: Time.utc(2026, 1, 1), limit: 10)
     assert_equal "2026-01-01T00:00:00Z", @fake.last_request.query["since"]
     assert page.data.first.spend?

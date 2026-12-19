@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.2
+
+- `credits.load_zcash(amount_cents:)`: load Core credits with Zcash over the
+  API (an address, the amount in ZEC and a `zcash:` URI to pay).
+- `Flows::DeviceFlow`: sign in with a code (OAuth device authorization), for
+  tools that can't take a localhost redirect.
+- A streamed JSON deliverable no longer prints a stray tail.
+- The bundled spec now holds only the buyer API.
+
 ## 0.0.1
 
 First release on rubygems.org.

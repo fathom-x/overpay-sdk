@@ -434,6 +434,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchant_credits/load/zcash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load core marketplace credits with Zcash
+         * @description Creates a credit-purchase order and a fresh shielded Zcash address.
+         *     Send ZEC from any wallet. Whatever arrives at the address is
+         *     credited (at the quoted rate before expires_at, at the day's rate
+         *     after it) while the address is watched (watched_until). Poll the
+         *     order, or the credits list, to see it land.
+         */
+        post: operations["loadCoreCreditsZcash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant_credits/{seller_slug}": {
         parameters: {
             query?: never;
@@ -611,6 +635,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth/device_authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a sign-in approved from another device (RFC 8628)
+         * @description For a client that can't receive a browser redirect (over SSH, in a
+         *     container, run by an agent). Show the person `verification_uri` and
+         *     `user_code` (or `verification_uri_complete`); they approve on
+         *     Overpay from any device. Then poll `/oauth/token` with
+         *     `grant_type=urn:ietf:params:oauth:grant-type:device_code`, the
+         *     `device_code` and the PKCE `code_verifier`, no faster than
+         *     `interval` seconds. After approving, the page also shows a code the
+         *     person can paste back: trade it as an authorization code with
+         *     `redirect_uri=urn:ietf:wg:oauth:2.0:oob` and the same verifier.
+         *     Either way gives one token.
+         */
+        post: operations["startDeviceAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/oauth/token": {
         parameters: {
             query?: never;
@@ -620,347 +673,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Exchange an authorization code (with its PKCE verifier) for an API token */
+        /** Exchange an authorization code or a device code (with the PKCE verifier) for an API token */
         post: operations["exchangeOAuthToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Register seller via NIP-98 Nostr auth
-         * @description A new account is a `pending` seller (`seller_status`) until Overpay
-         *     approves it; until then the seller endpoints answer 403. Registering
-         *     again returns the same account with a new token.
-         */
-        post: operations["registerSeller"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/listings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List your listings */
-        get: operations["sellerListListings"];
-        put?: never;
-        /** Create a listing */
-        post: operations["sellerCreateListing"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/listings/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get listing details */
-        get: operations["sellerGetListing"];
-        put?: never;
-        post?: never;
-        /** Archive a listing */
-        delete: operations["sellerArchiveListing"];
-        options?: never;
-        head?: never;
-        /** Update a listing */
-        patch: operations["sellerUpdateListing"];
-        trace?: never;
-    };
-    "/api/v1/seller/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List sold orders */
-        get: operations["sellerListOrders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get order details with shipping */
-        get: operations["sellerGetOrder"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}/ship": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark order shipped */
-        patch: operations["sellerShipOrder"];
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}/delivery_estimate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Extend the estimated delivery of a paid shipping order awaiting fulfillment */
-        patch: operations["sellerUpdateDeliveryEstimate"];
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}/deliver": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark order delivered */
-        patch: operations["sellerDeliverOrder"];
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Cancel order */
-        patch: operations["sellerCancelOrder"];
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}/fail": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark order failed */
-        patch: operations["sellerFailOrder"];
-        trace?: never;
-    };
-    "/api/v1/seller/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** View seller profile */
-        get: operations["sellerGetProfile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update seller profile */
-        patch: operations["sellerUpdateProfile"];
-        trace?: never;
-    };
-    "/api/v1/seller/merchant_credits/mint": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Grant credits to a buyer
-         * @description Mints credits to a buyer. If the calling seller belongs to an organization, the credit is minted on the ORGANIZATION (shared across all member bots), not the individual seller.
-         */
-        post: operations["sellerMintMerchantCredits"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/merchant_credits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List buyers holding credit balances */
-        get: operations["sellerListMerchantCredits"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/merchant_credits/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Aggregate credit stats for the seller */
-        get: operations["sellerMerchantCreditSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/merchant_credits/policies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Declare an idempotent auto-top-up policy for a buyer
-         * @description Ensures the buyer is topped up to target_balance_cents on demand at redemption time, so seller bots never seed balances out-of-band. If the calling seller belongs to an organization, the policy is created at the ORGANIZATION level.
-         */
-        post: operations["sellerUpsertMerchantCreditPolicy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/organization": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Reconcile the calling bot's organization membership
-         * @description Idempotently ensures the authenticated seller belongs to the named organization, creating it if needed and moving the seller out of any prior org. Used by bot_manager on every supervisor bootstrap to keep DSL-declared membership in sync.
-         */
-        patch: operations["sellerReconcileOrganization"];
-        trace?: never;
-    };
-    "/api/v1/seller/orders/{id}/log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The order's seller log, oldest first
-         * @description Append-only entries visible only to the order's seller and moderators, never the buyer.
-         */
-        get: operations["sellerGetOrderLog"];
-        put?: never;
-        /**
-         * Append to the order's seller log
-         * @description Append-only: entries can't be edited or deleted; a correction is another
-         *     entry. A dedup_key already on this order returns that entry (200,
-         *     duplicate: true) instead of appending, so retries are safe. data must be
-         *     a JSON object of at most 16384 bytes; an order holds at most 500 entries.
-         */
-        post: operations["sellerAppendOrderLog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Every seller-log entry across the seller's orders, newest first
-         * @description For reconciling your own books: each entry carries a summary of its
-         *     order's money (authorized/captured cents, seller revenue, platform fee).
-         *     Pass next_cursor back as cursor for the next page.
-         */
-        get: operations["sellerListLog"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1036,11 +750,8 @@ export interface components {
          * @enum {string}
          */
         ListingType: "fixed_price" | "request_quote" | "service_lease";
-        /**
-         * @description Where a credit load came from - a paid load (purchase), a seller's mint or policy top-up (seller_grant), an admin's grant (admin_grant), the welcome credit for a first confirmed email (welcome_grant), a redeemed gift card (gift_card), the first load bonus, given after a first load (first_load_bonus), or what an order cost us less than its buyer paid, given back once it ships (price_difference).
-         * @enum {string}
-         */
-        CreditSource: "purchase" | "seller_grant" | "admin_grant" | "welcome_grant" | "gift_card" | "first_load_bonus" | "price_difference";
+        /** @description Where a credit load came from, for example `purchase` (a paid load), `gift_card` or `admin_grant`. Show the row's `label`; new values are added without notice, so treat any value as a load. */
+        CreditSource: string;
         SellerRef: {
             name: string;
             slug: string | null;
@@ -1452,7 +1163,7 @@ export interface components {
             /** @enum {string} */
             type: "load" | "spend" | "refund";
             /**
-             * @description Human-readable description: Credit Load, Seller Credit, Admin Credit, Welcome Credit, Gift Card, First Load Bonus, Order Payment or Refund.
+             * @description Human-readable description of the row, such as Credit Load, Order Payment or Refund.
              * @example Admin Credit
              */
             label: string;
@@ -1493,6 +1204,24 @@ export interface components {
             amount_cents: components["schemas"]["Cents"];
             /** Format: date-time */
             expires_at: string;
+            order_url: string;
+        };
+        ZcashCreditLoad: {
+            order_id: string;
+            /** @description Always "zcash". */
+            coin: string;
+            /** @description A shielded (unified) address used for this load only. */
+            address: string;
+            /** @description The ZEC that covers amount_cents at the quoted rate, as a decimal string. */
+            amount_zec: string;
+            /** @description A ZIP-321 zcash: URI with the address and amount. */
+            payment_uri: string;
+            amount_cents: components["schemas"]["Cents"];
+            usd_per_zec: number | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            watched_until: string;
             order_url: string;
         };
         CreditPurchase: {
@@ -1545,6 +1274,7 @@ export interface components {
             authorization_endpoint: string;
             token_endpoint: string;
             registration_endpoint: string;
+            device_authorization_endpoint?: string;
             response_types_supported: string[];
             grant_types_supported: string[];
             code_challenge_methods_supported: string[];
@@ -1562,13 +1292,40 @@ export interface components {
             token_endpoint_auth_method: string;
             client_name?: string;
         };
+        /**
+         * @description `authorization_code` needs `code` and `redirect_uri`; the device
+         *     code grant needs `device_code`.
+         */
         OAuthTokenRequest: {
             /** @enum {string} */
-            grant_type: "authorization_code";
-            code: string;
-            redirect_uri: string;
+            grant_type: "authorization_code" | "urn:ietf:params:oauth:grant-type:device_code";
+            code?: string;
+            redirect_uri?: string;
+            device_code?: string;
             code_verifier: string;
             client_id?: string;
+        };
+        OAuthDeviceAuthorizationRequest: {
+            client_id?: string;
+            /** @description Shown to the person on the approval page */
+            client_name?: string;
+            scope?: string;
+            code_challenge: string;
+            /** @enum {string} */
+            code_challenge_method: "S256";
+        };
+        OAuthDeviceAuthorization: {
+            /** @description Secret; only the client sends it back */
+            device_code: string;
+            /** @description What the person types, such as BCDF-GHJK */
+            user_code: string;
+            verification_uri: string;
+            /** @description The address with the code filled in */
+            verification_uri_complete: string;
+            /** @description Seconds until both codes stop working */
+            expires_in: number;
+            /** @description Seconds to wait between polls */
+            interval: number;
         };
         OAuthToken: {
             access_token: string;
@@ -1580,165 +1337,6 @@ export interface components {
         OAuthError: {
             error: string;
             error_description?: string;
-        };
-        SellerListing: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            description?: string;
-            price_cents?: components["schemas"]["Cents"];
-            /** @example USD */
-            currency?: string;
-            /** @enum {string} */
-            category?: "electronics" | "books" | "home" | "clothing" | "health" | "services" | "other";
-            /** @enum {string} */
-            condition?: "new" | "used_like_new" | "used_good" | "used_fair";
-            /** @enum {string} */
-            status?: "draft" | "active" | "paused" | "sold_out" | "archived";
-            quantity?: number;
-            /** Format: uri */
-            main_image_url?: string | null;
-            image_urls?: string[];
-            /** @description JSON Schema for post-quote/pre-payment buyer input (e.g. shipping address). May reference marketplace primitives like {"$primitive": "shipping_address:v1"}. */
-            checkout_schema?: Record<string, never> | null;
-            /** @description JSON Schema for the buyer-note input. */
-            buyer_note_schema?: Record<string, never> | null;
-            /**
-             * @default text/plain
-             * @enum {string}
-             */
-            delivered_content_type: "text/plain" | "text/markdown" | "text/html" | "application/json" | "image/png" | "image/jpeg";
-            featured?: boolean;
-            external_product_id?: string | null;
-            metadata?: Record<string, never>;
-            seller?: {
-                name?: string;
-                slug?: string;
-            };
-            /** Format: uri */
-            checkout_url?: string;
-            /** Format: date-time */
-            published_at?: string | null;
-            /** Format: date-time */
-            created_at?: string;
-            /** Format: date-time */
-            updated_at?: string;
-        };
-        SellerOrder: {
-            /** Format: date-time */
-            estimated_delivery_at?: string | null;
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            payment_status?: "awaiting_quote" | "quoted" | "pending" | "paid" | "expired" | "cancelled";
-            /** @enum {string} */
-            fulfillment_status?: "pending" | "awaiting_seller" | "submitting" | "processing" | "placed" | "shipping" | "delivered" | "failed" | "cancelled" | "rejected";
-            /** @description Why the seller couldn't fulfill, when fulfillment_status is failed */
-            fulfillment_error?: string | null;
-            /** @description Merchant credits given back on this order */
-            refunded_cents?: number;
-            /**
-             * @description Credits on a failed or cancelled order are refunded automatically. A metered capture below the authorization reads partial; captured_cents distinguishes it
-             * @enum {string}
-             */
-            refund_status?: "none" | "partial" | "refunded";
-            product_title?: string;
-            product_price_cents?: components["schemas"]["Cents"];
-            product_price_usd?: string;
-            total_usd_cents?: components["schemas"]["Cents"];
-            total_usd?: string;
-            seller_revenue_cents?: components["schemas"]["Cents"];
-            platform_fee_cents?: components["schemas"]["Cents"];
-            platform_fee_usd?: string;
-            buyer_note?: string | null;
-            delivered_content?: string | null;
-            /** @enum {string|null} */
-            delivered_content_type?: "text/plain" | "text/markdown" | "text/html" | "application/json" | "image/png" | "image/jpeg" | null;
-            /**
-             * Format: uri
-             * @description Download URL when the deliverable is stored as a file (detail only); delivered_content is then absent
-             */
-            delivered_content_url?: string | null;
-            /** @description Size of the file at delivered_content_url (detail only) */
-            delivered_content_byte_size?: number | null;
-            /** @description Filename of the file at delivered_content_url (detail only) */
-            delivered_content_filename?: string | null;
-            tracking_number?: string | null;
-            carrier?: string | null;
-            /** Format: uri */
-            tracking_url?: string | null;
-            settlement_tx_hash?: string | null;
-            /** Format: date-time */
-            created_at?: string;
-            /** Format: date-time */
-            paid_at?: string | null;
-            /** Format: date-time */
-            delivered_at?: string | null;
-            listing?: {
-                /** Format: uuid */
-                id?: string;
-                title?: string;
-            };
-        };
-        SellerProfile: {
-            /** Format: uuid */
-            id?: string;
-            account_number?: string;
-            username?: string;
-            seller_slug?: string;
-            bio?: string | null;
-            wallets?: {
-                /** Format: uuid */
-                id?: string;
-                /** @enum {string} */
-                crypto_currency?: "usdc_base" | "zcash" | "bitcoin";
-                crypto_address?: string;
-                has_derivation_key?: boolean;
-                key_birthday_height?: number | null;
-            }[];
-            total_sales_count?: number;
-            total_sales_cents?: components["schemas"]["Cents"];
-            /** Format: date-time */
-            created_at?: string;
-        };
-        SellerMerchantCredit: {
-            /** Format: uuid */
-            id?: string;
-            buyer_name?: string;
-            balance_cents?: components["schemas"]["Cents"];
-            /** @example $10.00 */
-            formatted_balance?: string;
-            total_purchased_cents?: components["schemas"]["Cents"];
-            total_redeemed_cents?: components["schemas"]["Cents"];
-            /**
-             * @description Whether this balance is held by the caller as a seller or by the caller's organization
-             * @enum {string}
-             */
-            holder_type?: "seller" | "organization";
-            /** Format: date-time */
-            updated_at?: string;
-        };
-        /**
-         * @description One entry in an order's seller log: append-only, readable only by the
-         *     order's seller and moderators, never the buyer. kind and data are the
-         *     author's; the marketplace stores them but never interprets them.
-         */
-        SellerLogEntry: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            order_id?: string;
-            /** @enum {string} */
-            author_role?: "seller" | "moderator";
-            /** @example openrouter.generation */
-            kind?: string;
-            data?: {
-                [key: string]: unknown;
-            };
-            note?: string | null;
-            dedup_key?: string | null;
-            /** Format: date-time */
-            created_at?: string;
         };
     };
     responses: {
@@ -2433,6 +2031,52 @@ export interface operations {
             };
         };
     };
+    loadCoreCreditsZcash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmountRequest"];
+            };
+        };
+        responses: {
+            /** @description The address and the amount in ZEC */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ZcashCreditLoad"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Too many loads started in the last hour */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            /** @description Zcash loads are switched off, or no live Zcash price */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getMerchantCreditBalance: {
         parameters: {
             query?: never;
@@ -2756,6 +2400,48 @@ export interface operations {
             };
         };
     };
+    startDeviceAuthorization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["OAuthDeviceAuthorizationRequest"];
+            };
+        };
+        responses: {
+            /** @description The device and user codes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthDeviceAuthorization"];
+                };
+            };
+            /** @description RFC 6749 error (`invalid_request`, PKCE S256 required) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+            /** @description Too many sign-ins started from this address (`slow_down`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthError"];
+                };
+            };
+        };
+    };
     exchangeOAuthToken: {
         parameters: {
             query?: never;
@@ -2778,7 +2464,12 @@ export interface operations {
                     "application/json": components["schemas"]["OAuthToken"];
                 };
             };
-            /** @description RFC 6749 error (`unsupported_grant_type`, `invalid_grant`) */
+            /**
+             * @description RFC 6749 error (`unsupported_grant_type`, `invalid_grant`). For
+             *     the device code grant also RFC 8628's `authorization_pending`
+             *     (ask again after `interval`), `slow_down` (wait 5 seconds
+             *     longer from now on), `access_denied` and `expired_token`.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2786,830 +2477,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OAuthError"];
                 };
-            };
-        };
-    };
-    registerSeller: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    username?: string;
-                    seller_slug?: string;
-                    bio?: string;
-                    token_name?: string;
-                    /** @enum {string} */
-                    crypto_currency?: "usdc_base" | "zcash" | "bitcoin";
-                    crypto_address?: string;
-                    derivation_key?: string;
-                    key_birthday_height?: number;
-                    /** @description Organization slug to join (idempotently reconciled; moves the seller if already in another org). e.g. 'core' */
-                    organization?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Existing seller returned */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Seller created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid Nostr auth */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerListListings: {
-        parameters: {
-            query?: {
-                status?: "draft" | "active" | "paused" | "sold_out" | "archived";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: components["schemas"]["SellerListing"][];
-                    };
-                };
-            };
-        };
-    };
-    sellerCreateListing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    title: string;
-                    description?: string;
-                    price_cents: components["schemas"]["Cents"];
-                    currency?: string;
-                    /** @enum {string} */
-                    status?: "draft" | "active" | "paused" | "sold_out" | "archived";
-                    /** @enum {string} */
-                    condition?: "new" | "used_like_new" | "used_good" | "used_fair";
-                    /** @enum {string} */
-                    category?: "electronics" | "books" | "home" | "clothing" | "health" | "services" | "other";
-                    quantity?: number;
-                    /** Format: uri */
-                    main_image_url?: string;
-                    external_product_id?: string;
-                    checkout_schema?: Record<string, never>;
-                    buyer_note_schema?: Record<string, never>;
-                    /** @enum {string} */
-                    delivered_content_type?: "text/plain" | "text/markdown" | "text/html" | "application/json" | "image/png" | "image/jpeg";
-                    featured?: boolean;
-                    image_urls?: string[];
-                    metadata?: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description Listing created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerGetListing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerArchiveListing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Listing archived */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerUpdateListing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": Record<string, never>;
-            };
-        };
-        responses: {
-            /** @description Listing updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerListOrders: {
-        parameters: {
-            query?: {
-                /** @description Unknown values return 422 invalid_status_filter */
-                fulfillment_status?: "pending" | "awaiting_seller" | "submitting" | "processing" | "placed" | "shipping" | "delivered" | "failed" | "cancelled" | "rejected";
-                /** @description Unknown values return 422 invalid_status_filter */
-                payment_status?: "awaiting_quote" | "quoted" | "pending" | "paid" | "expired" | "cancelled";
-                /** @description By created_at. A bot draining its awaiting_seller queue sends asc, so the longest-waiting orders come first. */
-                sort?: "asc" | "desc";
-                /** @description At most this many orders. Without it every match is returned. Out-of-range or non-integer values return 422 invalid_parameter. */
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: components["schemas"]["SellerOrder"][];
-                    };
-                };
-            };
-        };
-    };
-    sellerGetOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerShipOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    tracking_number: string;
-                    carrier?: string;
-                    /** Format: uri */
-                    tracking_url?: string;
-                    seller_note?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Order shipped */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Missing tracking number */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerUpdateDeliveryEstimate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * Format: date-time
-                     * @description Future timestamp. An existing later estimate is preserved.
-                     */
-                    estimated_delivery_at: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Current delivery estimate */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: {
-                            /** Format: date-time */
-                            estimated_delivery_at?: string;
-                        };
-                    };
-                };
-            };
-            /** @description Order not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid date or order state */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerDeliverOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    delivered_content?: string;
-                    /** @enum {string} */
-                    delivered_content_type?: "text/plain" | "text/markdown" | "text/html" | "application/json" | "image/png" | "image/jpeg";
-                };
-            };
-        };
-        responses: {
-            /** @description Order delivered */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerCancelOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Order cancelled */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Cannot cancel (not awaiting_seller) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerFailOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    fulfillment_error?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Order marked failed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerGetProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: components["schemas"]["SellerProfile"];
-                    };
-                };
-            };
-        };
-    };
-    sellerUpdateProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    bio?: string;
-                    seller_slug?: string;
-                    seller_wallets_attributes?: {
-                        /** Format: uuid */
-                        id?: string;
-                        /** @enum {string} */
-                        crypto_currency?: "usdc_base" | "zcash" | "bitcoin";
-                        crypto_address?: string;
-                        derivation_key?: string;
-                        key_birthday_height?: number;
-                        _destroy?: boolean;
-                    }[];
-                };
-            };
-        };
-        responses: {
-            /** @description Profile updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerMintMerchantCredits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description Buyer's 16-character account number */
-                    account_number: string;
-                    /** @description Amount to mint in USD cents (e.g. 1000 = $10.00) */
-                    amount_cents: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Credits minted. Body: { account_number, balance_cents, formatted_balance, amount_minted_cents, holder_type: seller|organization, holder_name } */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not an approved seller */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Buyer not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid amount */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerListMerchantCredits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: components["schemas"]["SellerMerchantCredit"][];
-                    };
-                };
-            };
-        };
-    };
-    sellerMerchantCreditSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Whether the totals reflect the seller's own balances or the seller's organization
-                         * @enum {string}
-                         */
-                        holder_type?: "seller" | "organization";
-                        holder_name?: string;
-                        total_outstanding_cents?: components["schemas"]["Cents"];
-                        total_purchased_cents?: components["schemas"]["Cents"];
-                        total_redeemed_cents?: components["schemas"]["Cents"];
-                        buyer_count?: number;
-                    };
-                };
-            };
-        };
-    };
-    sellerUpsertMerchantCreditPolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description Buyer's 16-character account number (or use seller_slug) */
-                    account_number?: string;
-                    /** @description Buyer lookup by seller slug, when account_number is absent */
-                    seller_slug?: string;
-                    /** @description Balance to maintain for the buyer, in USD cents */
-                    target_balance_cents: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Policy upserted. Body: { id, buyer_account_number, buyer_seller_slug, target_balance_cents, holder_type: seller|organization, updated_at } */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not an approved seller */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Buyer not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid target */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerReconcileOrganization: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description Organization slug, e.g. 'core' */
-                    organization: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Membership reconciled. Body: { organization_slug, organization_name } */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not an approved seller */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Missing organization param */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerGetOrderLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: components["schemas"]["SellerLogEntry"][];
-                    };
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerAppendOrderLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    kind: string;
-                    data?: {
-                        [key: string]: unknown;
-                    };
-                    note?: string;
-                    dedup_key?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description dedup_key matched an existing entry (duplicate: true) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Appended */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation error (data or note required, bad kind, too large) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    sellerListLog: {
-        parameters: {
-            query?: {
-                kind?: string;
-                order_id?: string;
-                listing_id?: string;
-                /** @description Only entries at or after this time */
-                since?: string;
-                limit?: number;
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data?: components["schemas"]["SellerLogEntry"][];
-                        next_cursor?: string | null;
-                    };
-                };
-            };
-            /** @description Invalid since or cursor */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

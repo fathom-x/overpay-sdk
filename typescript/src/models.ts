@@ -23,6 +23,7 @@ export type MerchantCredit = S["MerchantCredit"];
 export type MerchantCreditBalance = S["MerchantCreditBalance"];
 export type CreditTransaction = S["MerchantCreditTransaction"];
 export type CreditLoad = S["CreditLoad"];
+export type ZcashCreditLoad = S["ZcashCreditLoad"];
 export type CreditPurchase = S["CreditPurchase"];
 export type Redemption = S["Redemption"];
 export type Account = S["Account"];
@@ -31,6 +32,7 @@ export type WebSession = S["WebSession"];
 export type OAuthServerMetadata = S["OAuthServerMetadata"];
 export type OAuthClient = S["OAuthClient"];
 export type OAuthToken = S["OAuthToken"];
+export type OAuthDeviceAuthorization = S["OAuthDeviceAuthorization"];
 export type ApiErrorBody = S["Error"];
 
 // Orders ---------------------------------------------------------------

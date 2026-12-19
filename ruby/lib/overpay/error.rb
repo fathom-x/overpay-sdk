@@ -223,4 +223,15 @@ module Overpay
 
   # The browser came back from an OAuth login with another flow's `state`.
   class OAuthStateMismatch < Error; end
+
+  # A device sign-in ended without a token: the person chose Don't allow
+  # (`reason` :denied) or the code ran out (`:expired`).
+  class DeviceSignInFailed < Error
+    attr_reader :reason
+
+    def initialize(reason)
+      @reason = reason
+      super(reason == :denied ? "the sign-in was not allowed" : "the sign-in code expired before it was approved")
+    end
+  end
 end

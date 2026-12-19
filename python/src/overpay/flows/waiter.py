@@ -41,6 +41,11 @@ class PartialTracker:
         return delta
 
 
+def is_json_type(content_type: Any) -> bool:
+    """Whether a delivered_content_type names JSON (application/json, +json)."""
+    return isinstance(content_type, str) and "json" in content_type.split(";")[0].lower()
+
+
 def catch_up(delivered_text: Any, streamed: int) -> str | None:
     """The part of a delivered text past the ``streamed`` bytes already handed out, or None."""
     if not isinstance(delivered_text, str):
@@ -179,15 +184,17 @@ class Waiter:
         """Stream the seller's output: call ``on_delta`` with each piece as it
         arrives, then, once delivered, with the part of ``delivered_content``
         the preview buffer didn't carry (it is capped at 32 KB and cleared on
-        delivery). Returns the final event. Assumes the deliverable is the
-        streamed text."""
+        delivery). Returns the final event. A JSON deliverable (the AI
+        inference listing's) is not the streamed text, so nothing of it is
+        added: read the answer from the delivered JSON."""
 
         def forward(event: WaitEvent) -> None:
             if event.delta:
                 on_delta(event.delta)
 
         final = self.wait(forward)
-        if final.state == DONE and final.order.get("fulfillment_status") == FulfillmentStatus.DELIVERED:
+        if (final.state == DONE and final.order.get("fulfillment_status") == FulfillmentStatus.DELIVERED
+                and not is_json_type(final.order.get("delivered_content_type"))):
             rest = catch_up(final.order.get("delivered_content"), final.streamed)
             if rest:
                 on_delta(rest)

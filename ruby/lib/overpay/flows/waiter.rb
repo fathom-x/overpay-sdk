@@ -171,16 +171,23 @@ module Overpay
       # once delivered - the part of `delivered_content` the preview buffer
       # didn't carry (it is capped at 32 KB and cleared on delivery, and a
       # fast seller may deliver before streaming anything). Returns the
-      # final event. Assumes the deliverable is the streamed text itself.
+      # final event. A JSON deliverable (the AI inference listing's) is not
+      # the streamed text, so nothing of it is yielded: read the answer from
+      # the delivered JSON.
       def stream
         final = wait do |event|
           yield event.delta if event.delta
         end
-        if final.done? && final.order.delivered?
+        if final.done? && final.order.delivered? && !Waiter.json_type?(final.order.delivered_content_type)
           rest = Waiter.catch_up(final.order.delivered_content, final.streamed)
           yield rest if rest
         end
         final
+      end
+
+      # Whether a delivered_content_type names JSON (application/json, +json).
+      def self.json_type?(content_type)
+        content_type.is_a?(String) && content_type.split(";").first.to_s.downcase.include?("json")
       end
 
       # The part of a delivered text past the `streamed` bytes already

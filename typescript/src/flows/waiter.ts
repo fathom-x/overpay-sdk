@@ -42,6 +42,11 @@ export class PartialTracker {
 }
 
 /** The part of a delivered text past the `streamed` bytes already handed out, or null. */
+/** Whether a delivered_content_type names JSON (application/json, +json). */
+export function isJsonType(contentType: string | null | undefined): boolean {
+  return typeof contentType === "string" && (contentType.split(";")[0] ?? "").toLowerCase().includes("json");
+}
+
 export function catchUp(deliveredText: string | null | undefined, streamed: number): string | null {
   if (typeof deliveredText !== "string") return null;
   const bytes = encoder.encode(deliveredText);
@@ -181,13 +186,15 @@ export class Waiter implements AsyncIterable<WaitEvent> {
    * Stream the seller's output: call `onDelta` with each piece as it arrives,
    * then, once delivered, with the part of `delivered_content` the preview
    * buffer didn't carry (it is capped at 32 KB and cleared on delivery).
-   * Returns the final event. Assumes the deliverable is the streamed text.
+   * Returns the final event. A JSON deliverable (the AI inference listing's)
+   * is not the streamed text, so nothing of it is added: read the answer from
+   * the delivered JSON.
    */
   async stream(onDelta: (delta: string) => unknown): Promise<WaitEvent> {
     const final = await this.wait(async (event) => {
       if (event.delta) await onDelta(event.delta);
     });
-    if (final.state === "done" && final.order.fulfillment_status === "delivered") {
+    if (final.state === "done" && final.order.fulfillment_status === "delivered" && !isJsonType(final.order.delivered_content_type)) {
       const rest = catchUp(final.order.delivered_content, final.streamed);
       if (rest) await onDelta(rest);
     }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { DELIVERY_TIMEOUT_MS, InsufficientCredits, NotSettled, OAuthStateMismatch, PkceFlow, QuoteAboveLimit, QuoteDeclined, SpendAuthorizationError, isPaid } from "../src/index.ts";
+import { DELIVERY_TIMEOUT_MS, DeviceFlow, DeviceSignInFailed, InsufficientCredits, NotSettled, OAuthStateMismatch, PkceFlow, QuoteAboveLimit, QuoteDeclined, SpendAuthorizationError, isPaid } from "../src/index.ts";
 import { fixture, orderBody, startFake, type Harness } from "./helper.ts";
 
 async function withFake(fn: (h: Harness) => Promise<void>): Promise<void> {
@@ -152,6 +152,34 @@ test("PKCE flow", () => withFake(async (h) => {
   assert.equal(token.access_token, "test-token-placeholder");
   assert.equal(new URLSearchParams(h.fake.lastRequest!.body).get("code_verifier"), flow.pkce.verifier);
   assert.ok(!JSON.stringify(flow.pkce).includes(flow.pkce.verifier));
+}));
+
+test("device flow: poll until approved, or take a pasted code", () => withFake(async (h) => {
+  const flow = await DeviceFlow.start(h.client, { clientName: "owallet" });
+  const started = new URLSearchParams(h.fake.lastRequest!.body);
+  assert.equal(started.get("code_challenge"), flow.pkce.challenge);
+  assert.equal(started.get("code_challenge_method"), "S256");
+  assert.equal(flow.userCode, "BCDF-GHJK");
+  assert.ok(flow.verificationUriComplete.endsWith("?code=BCDF-GHJK"));
+
+  h.fake.stub("POST", "/oauth/token", { status: 400, body: { error: "authorization_pending" } });
+  h.fake.stub("POST", "/oauth/token", { status: 400, body: { error: "slow_down" } });
+  h.fake.stub("POST", "/oauth/token", { body: fixture("oauth_token") });
+  const token = await flow.wait();
+  assert.equal(token.access_token, "test-token-placeholder");
+  assert.deepEqual(h.sleeps, [5000, 5000, 10000]);
+  const poll = new URLSearchParams(h.fake.lastRequest!.body);
+  assert.equal(poll.get("grant_type"), "urn:ietf:params:oauth:grant-type:device_code");
+  assert.equal(poll.get("code_verifier"), flow.pkce.verifier);
+
+  await flow.finishWithPastedCode(" pasted\n");
+  const paste = new URLSearchParams(h.fake.lastRequest!.body);
+  assert.equal(paste.get("code"), "pasted");
+  assert.equal(paste.get("redirect_uri"), "urn:ietf:wg:oauth:2.0:oob");
+
+  h.fake.stub("POST", "/oauth/token", { status: 400, body: { error: "access_denied" } });
+  await assert.rejects(flow.poll(), (e: unknown) => e instanceof DeviceSignInFailed && e.reason === "denied");
+  assert.ok(!JSON.stringify(flow).includes(flow.authorization.device_code));
 }));
 
 test("quote flow: request, wait for the price, check out, pay", () => withFake(async (h) => {

@@ -70,6 +70,18 @@ test("stream catches up the part the preview missed", () => withFake(async (h) =
   assert.equal(final.state, "done");
 }));
 
+test("stream adds nothing of a JSON deliverable", () => withFake(async (h) => {
+  const polls = [
+    orderBody("orders_show_partial", { partial_seq: 1, partial_content: "Hello" }),
+    orderBody("orders_show_partial", { fulfillment_status: "delivered", partial_seq: null, partial_content: null, delivered_content: '{"description": "Hello, world!"}', delivered_content_type: "application/json" }),
+  ];
+  h.fake.stub("GET", "/api/v1/orders/o1", () => ({ body: polls.shift() }), { times: 2 });
+  const chunks: string[] = [];
+  const final = await h.client.stream("o1", (d) => void chunks.push(d), { pollMs: 10 });
+  assert.deepEqual(chunks, ["Hello"]);
+  assert.equal(final.state, "done");
+}));
+
 test("a shrunken buffer resyncs instead of emitting garbage", () => withFake(async (h) => {
   const polls = [
     orderBody("orders_show_partial", { partial_seq: 1, partial_content: "long preview text" }),

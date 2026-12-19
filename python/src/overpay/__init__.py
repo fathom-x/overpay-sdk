@@ -16,12 +16,13 @@ from .client import (
     OAuth, Orders, Sellers, Settled, SpendAuthorizations,
 )
 from .errors import (
-    ApiError, AuthorizationOutOfBounds, CheckoutIncomplete, CheckoutInvalid, DeliveryError, Forbidden,
-    IdempotencyError, InsufficientCredits, JsonError, NotFound, NotRenewable, NotSettled, OAuthStateMismatch,
+    ApiError, AuthorizationOutOfBounds, CheckoutIncomplete, CheckoutInvalid, DeliveryError, DeviceSignInFailed,
+    Forbidden, IdempotencyError, InsufficientCredits, JsonError, NotFound, NotRenewable, NotSettled, OAuthStateMismatch,
     OverpayError, QuoteAboveLimit, QuoteDeclined, QuoteError, SignError, SpendAuthorizationError, SpendLimitReached,
     TransportError, Unauthorized, UnknownVariant,
 )
 from .flows.delivered import DeliveredContent
+from .flows.device import DeviceFlow
 from .flows.pkce import Pkce, PkceFlow
 from .flows.spend_session import SpendSession
 from .flows.wallet import Wallet

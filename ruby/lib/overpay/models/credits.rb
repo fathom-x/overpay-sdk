@@ -60,6 +60,14 @@ module Overpay
       times :expires_at
     end
 
+    # A Zcash address and amount for loading core credits. Whatever arrives
+    # at the address is credited, until watched_until.
+    class ZcashCreditLoad < Model
+      fields :order_id, :coin, :address, :amount_zec, :payment_uri, :usd_per_zec, :order_url
+      cents :amount_cents
+      times :expires_at, :watched_until
+    end
+
     # A pending credit-purchase order at a seller, with its USDC payment
     # address when the seller takes USDC.
     class CreditPurchase < Model

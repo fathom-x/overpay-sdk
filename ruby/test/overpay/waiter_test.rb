@@ -69,6 +69,19 @@ class WaiterTest < Minitest::Test
     assert final.done?
   end
 
+  def test_stream_adds_nothing_of_a_json_deliverable
+    polls = [
+      order_body(partial_seq: 1, partial_content: "Hello"),
+      order_body(fulfillment_status: "delivered", partial_seq: nil, partial_content: nil,
+                 delivered_content: '{"description": "Hello, world!"}', delivered_content_type: "application/json")
+    ]
+    @fake.stub(:get, "/api/v1/orders/o1") { [200, polls.shift, {}] }
+    chunks = []
+    final = @client.stream("o1", poll: 0.01) { |delta| chunks << delta }
+    assert_equal ["Hello"], chunks
+    assert final.done?
+  end
+
   def test_a_shrunken_buffer_resyncs_instead_of_emitting_garbage
     polls = [
       order_body(partial_seq: 1, partial_content: "long preview text"),
