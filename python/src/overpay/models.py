@@ -27,6 +27,7 @@ MerchantCredit = Dict[str, Any]
 MerchantCreditBalance = Dict[str, Any]
 CreditTransaction = Dict[str, Any]
 CreditLoad = Dict[str, Any]
+ZcashCreditLoad = Dict[str, Any]
 CreditPurchase = Dict[str, Any]
 Redemption = Dict[str, Any]
 Account = Dict[str, Any]
@@ -35,6 +36,7 @@ WebSession = Dict[str, Any]
 OAuthServerMetadata = Dict[str, Any]
 OAuthClient = Dict[str, Any]
 OAuthToken = Dict[str, Any]
+OAuthDeviceAuthorization = Dict[str, Any]
 
 #: The spec schema each name above follows (checked by the tests).
 SCHEMAS = {
@@ -43,9 +45,11 @@ SCHEMAS = {
     "PaymentOutcome": "PaymentOutcome", "CreateOrderResponse": "CreateOrderResponse",
     "SpendAuthorization": "SpendAuthorization", "MerchantCredit": "MerchantCredit",
     "MerchantCreditBalance": "MerchantCreditBalance", "CreditTransaction": "MerchantCreditTransaction",
-    "CreditLoad": "CreditLoad", "CreditPurchase": "CreditPurchase", "Redemption": "Redemption",
+    "CreditLoad": "CreditLoad", "ZcashCreditLoad": "ZcashCreditLoad", "CreditPurchase": "CreditPurchase",
+    "Redemption": "Redemption",
     "Account": "Account", "BuyerRegistration": "BuyerRegistration", "WebSession": "WebSession",
     "OAuthServerMetadata": "OAuthServerMetadata", "OAuthClient": "OAuthClient", "OAuthToken": "OAuthToken",
+    "OAuthDeviceAuthorization": "OAuthDeviceAuthorization",
 }
 
 # Orders -----------------------------------------------------------------

@@ -35,6 +35,14 @@ module Overpay
         model(Models::CreditLoad, execute(request, auth_for(auth)))
       end
 
+      # Load core credits with Zcash: a fresh shielded address and the ZEC
+      # for `amount_cents`. Send from any wallet; what arrives is credited.
+      def load_zcash(amount_cents:, auth: nil)
+        request = Request.post("/api/v1/merchant_credits/load/zcash",
+                               json: { "amount_cents" => Money.json_cents(amount_cents) })
+        model(Models::ZcashCreditLoad, execute(request, auth_for(auth)))
+      end
+
       # Open a credit-purchase order at a seller (paid in USDC to the
       # returned address, or in the browser at `order_url`).
       def purchase(seller_slug, amount_cents:, auth: nil)

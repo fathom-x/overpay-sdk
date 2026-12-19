@@ -16,6 +16,7 @@ from .auth import Auth, AuthLike, Nip98Signer
 from .errors import ApiError, JsonError, NotSettled, QuoteAboveLimit, QuoteDeclined, TransportError
 from .flows.delivered import DeliveredContent, fetch_delivered_content, resolve_delivered
 from .flows.pagination import each_item
+from .flows.device import DEVICE_CODE_GRANT_TYPE, DeviceFlow
 from .flows.pkce import PkceFlow
 from .flows.spend_session import SpendSession
 from .flows.wallet import Wallet
@@ -23,7 +24,8 @@ from .flows.waiter import WaitEvent, Waiter
 from .generated import ErrorCode, PaymentOutcomeStatus, RedemptionStatus
 from .models import (
     Account, BuyerRegistration, CreateOrderResponse, CreditLoad, CreditPurchase, CreditTransaction, Listing,
-    MerchantCredit, MerchantCreditBalance, OAuthClient, OAuthServerMetadata, OAuthToken, Order, Redemption, Seller,
+    MerchantCredit, MerchantCreditBalance, OAuthClient, OAuthDeviceAuthorization, OAuthServerMetadata, OAuthToken,
+    Order, Redemption, Seller, ZcashCreditLoad,
     SpendAuthorization, WebSession, is_awaiting_quote, is_paid, is_quote_declined,
 )
 from .request import IDEMPOTENCY_KEY_HEADER, Page, Request, Response, loads, segment
@@ -369,6 +371,10 @@ class Client:
         """Start an OAuth authorization-code + PKCE login."""
         return PkceFlow.start(self.oauth, client_name=client_name, redirect_uri=redirect_uri, scope=scope)
 
+    def device_flow(self, *, client_name: str, scope: str = "wallet") -> DeviceFlow:
+        """Start a sign-in the person approves from another device."""
+        return DeviceFlow.start(self, client_name=client_name, scope=scope)
+
 
 # Resources -------------------------------------------------------------------
 
@@ -546,6 +552,12 @@ class Credits(_Resource):
                           idempotency_key=self._client.auto_idempotency_key())
         return self._client.execute(request, _auth(auth)).data
 
+    def load_zcash(self, *, amount_cents: int, auth: AuthLike = None) -> ZcashCreditLoad:
+        """Load core credits with Zcash: a fresh shielded ``address`` and the ``amount_zec`` for
+        ``amount_cents``. Send from any wallet; whatever arrives is credited until ``watched_until``."""
+        request = Request("POST", "/api/v1/merchant_credits/load/zcash", json={"amount_cents": amount_cents})
+        return self._client.execute(request, _auth(auth)).data
+
     def purchase(self, seller_slug: str, *, amount_cents: int, auth: AuthLike = None) -> CreditPurchase:
         """Open a credit-purchase order at a seller (paid in USDC to the returned address, or in the browser)."""
         request = Request("POST", f"/api/v1/merchant_credits/{segment(seller_slug)}/purchase",
@@ -624,4 +636,24 @@ class OAuth(_Resource):
         """Trade the callback's ``code`` for an API token."""
         form = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
                 "code_verifier": code_verifier, "client_id": client_id}
+        return self._client.execute(Request("POST", "/oauth/token", form=form), Auth.NONE).body
+
+    def start_device_authorization(self, *, code_challenge: str, client_id: str | None = None,
+                                   client_name: str | None = None,
+                                   scope: str | None = None) -> OAuthDeviceAuthorization:
+        """Start a sign-in the person approves from another device (RFC 8628; see
+        :class:`overpay.DeviceFlow`). PKCE is required here too."""
+        optional = {"client_id": client_id, "client_name": client_name, "scope": scope}
+        form = {"code_challenge": code_challenge, "code_challenge_method": "S256",
+                **{k: v for k, v in optional.items() if v is not None}}
+        return self._client.execute(Request("POST", "/oauth/device_authorization", form=form), Auth.NONE).body
+
+    def exchange_device_code(self, *, device_code: str, code_verifier: str,
+                             client_id: str | None = None) -> OAuthToken:
+        """One poll for a device sign-in's token. Until the person decides it raises
+        an :class:`ApiError` (400) whose ``api_message`` is ``authorization_pending``
+        or ``slow_down``."""
+        form = {"grant_type": DEVICE_CODE_GRANT_TYPE, "device_code": device_code, "code_verifier": code_verifier}
+        if client_id is not None:
+            form["client_id"] = client_id
         return self._client.execute(Request("POST", "/oauth/token", form=form), Auth.NONE).body

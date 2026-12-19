@@ -9,6 +9,7 @@ import {
   type BuyerRegistration,
   type CreateOrderResponse,
   type CreditLoad,
+  type ZcashCreditLoad,
   type CreditPurchase,
   type CreditTransaction,
   type Listing,
@@ -17,6 +18,7 @@ import {
   type OAuthClient,
   type OAuthServerMetadata,
   type OAuthToken,
+  type OAuthDeviceAuthorization,
   type Order,
   type Redemption,
   type Seller,
@@ -29,11 +31,12 @@ import { RetryPolicy } from "./retry.ts";
 import { fetchDeliveredContent, resolveDelivered, type DeliveredContent } from "./flows/delivered.ts";
 import { eachItem } from "./flows/pagination.ts";
 import { PkceFlow } from "./flows/pkce.ts";
+import { DEVICE_CODE_GRANT_TYPE, DeviceFlow } from "./flows/device.ts";
 import { Waiter, type WaitEvent, type WaitOptions } from "./flows/waiter.ts";
 import { SpendSession } from "./flows/spend-session.ts";
 import { Wallet } from "./flows/wallet.ts";
 
-export const VERSION = "0.0.1";
+export const VERSION = "0.0.2";
 export const DEFAULT_USER_AGENT = `overpay-typescript/${VERSION}`;
 const PAY_WITH_CREDITS = "merchant_credits";
 /** The organization slug of Core credits, which redeem also answers to. */
@@ -474,6 +477,11 @@ export class Client {
     return PkceFlow.start(this.oauth, options);
   }
 
+  /** Start a sign-in the person approves from another device. */
+  deviceFlow(options: { clientName: string; scope?: string }): Promise<DeviceFlow> {
+    return DeviceFlow.start(this, options);
+  }
+
   // Plumbing ------------------------------------------------------------
 
   private urlFor(request: Request): string {
@@ -670,6 +678,15 @@ export class Credits extends Resource {
     return dataOf(await this.client.execute(request, options.auth));
   }
 
+  /**
+   * Load core credits with Zcash: a fresh address and the amount in ZEC for `amountCents`.
+   * Whatever arrives at the address is credited, even if it isn't the exact amount.
+   */
+  async loadZcash(options: { amountCents: number } & WithAuth): Promise<ZcashCreditLoad> {
+    const request: Request = { method: "POST", path: "/api/v1/merchant_credits/load/zcash", json: { amount_cents: options.amountCents }, idempotencyKey: this.client.autoIdempotencyKey() };
+    return dataOf(await this.client.execute(request, options.auth));
+  }
+
   /** Open a credit-purchase order at a seller (paid in USDC to the returned address, or in the browser). */
   async purchase(sellerSlug: string, options: { amountCents: number } & WithAuth): Promise<CreditPurchase> {
     const request: Request = {
@@ -772,6 +789,29 @@ export class OAuth extends Resource {
       code_verifier: options.codeVerifier,
       client_id: options.clientId,
     };
+    return (await this.client.execute<OAuthToken>({ method: "POST", path: "/oauth/token", form }, Auth.NONE)).body;
+  }
+
+  /**
+   * Start a sign-in the person approves from another device (RFC 8628; see
+   * `DeviceFlow`). PKCE is required here too.
+   */
+  async startDeviceAuthorization(options: { codeChallenge: string; clientId?: string; clientName?: string; scope?: string }): Promise<OAuthDeviceAuthorization> {
+    const form: Record<string, string> = { code_challenge: options.codeChallenge, code_challenge_method: "S256" };
+    if (options.clientId !== undefined) form.client_id = options.clientId;
+    if (options.clientName !== undefined) form.client_name = options.clientName;
+    if (options.scope !== undefined) form.scope = options.scope;
+    return (await this.client.execute<OAuthDeviceAuthorization>({ method: "POST", path: "/oauth/device_authorization", form }, Auth.NONE)).body;
+  }
+
+  /**
+   * One poll for a device sign-in's token. Until the person decides it throws
+   * an `ApiError` (400) whose `apiMessage` is `authorization_pending` or
+   * `slow_down`.
+   */
+  async exchangeDeviceCode(options: { deviceCode: string; codeVerifier: string; clientId?: string }): Promise<OAuthToken> {
+    const form: Record<string, string> = { grant_type: DEVICE_CODE_GRANT_TYPE, device_code: options.deviceCode, code_verifier: options.codeVerifier };
+    if (options.clientId !== undefined) form.client_id = options.clientId;
     return (await this.client.execute<OAuthToken>({ method: "POST", path: "/oauth/token", form }, Auth.NONE)).body;
   }
 }

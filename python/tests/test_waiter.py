@@ -59,6 +59,18 @@ class WaiterTest(FakeTestCase):
         self.assertEqual(chunks, ["Hello", ", world!"])
         self.assertTrue(final.done)
 
+    def test_stream_adds_nothing_of_a_json_deliverable(self) -> None:
+        self.responses("GET", "/api/v1/orders/o1", [
+            order_body(partial_seq=1, partial_content="Hello"),
+            order_body(fulfillment_status="delivered", partial_seq=None, partial_content=None,
+                       delivered_content='{"description": "Hello, world!"}',
+                       delivered_content_type="application/json"),
+        ])
+        chunks: list[str] = []
+        final = self.client.stream("o1", chunks.append, poll=0.01)
+        self.assertEqual(chunks, ["Hello"])
+        self.assertTrue(final.done)
+
     def test_a_shrunken_buffer_resyncs(self) -> None:
         self.responses("GET", "/api/v1/orders/o1", [
             order_body(partial_seq=1, partial_content="long preview text"),

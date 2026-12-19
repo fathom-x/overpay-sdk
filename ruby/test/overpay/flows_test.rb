@@ -139,6 +139,36 @@ class FlowsTest < Minitest::Test
     refute_includes flow.pkce.inspect, flow.pkce.verifier
   end
 
+  def test_device_flow
+    flow = Overpay::Flows::DeviceFlow.start(@client, client_name: "owallet")
+    started = URI.decode_www_form(@fake.last_request.body).to_h
+    assert_equal flow.pkce.challenge, started["code_challenge"]
+    assert_equal "S256", started["code_challenge_method"]
+    assert_equal "BCDF-GHJK", flow.user_code
+    assert flow.verification_uri_complete.end_with?("?code=BCDF-GHJK")
+
+    @fake.stub(:post, "/oauth/token", status: 400, body: { "error" => "authorization_pending" })
+    @fake.stub(:post, "/oauth/token", status: 400, body: { "error" => "slow_down" })
+    @fake.stub(:post, "/oauth/token", body: fixture("oauth_token"))
+    slept = []
+    @client.define_singleton_method(:sleeper) { ->(s) { slept << s } }
+    token = flow.wait
+    assert_equal "test-token-placeholder", token.access_token
+    assert_equal [5, 5, 10], slept
+    poll = URI.decode_www_form(@fake.last_request.body).to_h
+    assert_equal "urn:ietf:params:oauth:grant-type:device_code", poll["grant_type"]
+    assert_equal flow.pkce.verifier, poll["code_verifier"]
+
+    flow.finish_with_pasted_code(" pasted\n")
+    paste = URI.decode_www_form(@fake.last_request.body).to_h
+    assert_equal "pasted", paste["code"]
+    assert_equal "urn:ietf:wg:oauth:2.0:oob", paste["redirect_uri"]
+
+    @fake.stub(:post, "/oauth/token", status: 400, body: { "error" => "access_denied" })
+    error = assert_raises(Overpay::DeviceSignInFailed) { flow.poll }
+    assert_equal :denied, error.reason
+  end
+
   def test_quote_flow
     awaiting = order_body("orders_create_unpaid", payment_status: "awaiting_quote", quote: nil,
                                                   checkout: { "required" => true, "complete" => false, "data" => nil })

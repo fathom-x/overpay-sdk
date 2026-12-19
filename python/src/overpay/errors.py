@@ -260,3 +260,13 @@ class QuoteAboveLimit(OverpayError):
 
 class OAuthStateMismatch(OverpayError):
     """The browser came back from an OAuth login with another flow's ``state``."""
+
+
+class DeviceSignInFailed(OverpayError):
+    """A device sign-in ended without a token: the person chose Don't allow
+    (``reason`` ``"denied"``) or the code ran out (``"expired"``)."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__("the sign-in was not allowed" if reason == "denied"
+                         else "the sign-in code expired before it was approved")

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { ApiError, OPERATIONS, Money, isMetered, authorizationBounds, variantOf, isTerminal, isOffloaded, isDelivered, isLeaseLive, type Client } from "../src/index.ts";
+import { ApiError, OPERATIONS, VERSION, Money, isMetered, authorizationBounds, variantOf, isTerminal, isOffloaded, isDelivered, isLeaseLive, type Client } from "../src/index.ts";
 import { DEFAULT_FIXTURES, fixtureIndex, FIXTURE_DIR } from "../src/testing.ts";
 import { fixture, orderBody, startFake } from "./helper.ts";
 
@@ -31,6 +31,7 @@ const IMPLEMENTED: Record<string, Call> = {
   listMerchantCredits: { method: "credits.list", call: (c) => c.credits.list(), returns: "data" },
   listMerchantCreditTransactions: { method: "credits.transactions", call: (c) => c.credits.transactions(), returns: "page" },
   loadCoreCredits: { method: "credits.load", call: (c) => c.credits.load({ amountCents: 500 }), returns: "data" },
+  loadCoreCreditsZcash: { method: "credits.loadZcash", call: (c) => c.credits.loadZcash({ amountCents: 500 }), returns: "data" },
   getMerchantCreditBalance: { method: "credits.balance", call: (c) => c.credits.balance("alice"), returns: "data" },
   purchaseMerchantCredits: { method: "credits.purchase", call: (c) => c.credits.purchase("alice", { amountCents: 500 }), returns: "data" },
   redeemMerchantCredits: { method: "credits.redeem", call: (c) => c.credits.redeem("alice", { orderId: "o1" }), returns: "data" },
@@ -40,9 +41,15 @@ const IMPLEMENTED: Record<string, Call> = {
   getOAuthMetadata: { method: "oauth.metadata", call: (c) => c.oauth.metadata(), returns: "whole" },
   registerOAuthClient: { method: "oauth.registerClient", call: (c) => c.oauth.registerClient({ clientName: "x", redirectUris: ["http://127.0.0.1/cb"] }), returns: "whole" },
   exchangeOAuthToken: { method: "oauth.exchangeCode", call: (c) => c.oauth.exchangeCode({ code: "c", redirectUri: "r", codeVerifier: "v", clientId: "i" }), returns: "whole" },
+  startDeviceAuthorization: { method: "oauth.startDeviceAuthorization", call: (c) => c.oauth.startDeviceAuthorization({ codeChallenge: "c" }), returns: "whole" },
   authorizeOAuth: { method: "oauth.authorizeUrl (browser)", call: async () => null, returns: "browser" },
   approveOAuth: { method: "the user's browser", call: async () => null, returns: "browser" },
 };
+
+test("VERSION is the package's version", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(VERSION, pkg.version);
+});
 
 test("generated code is current", () => {
   execFileSync(process.execPath, ["scripts/codegen.mjs", "--check"], { cwd: new URL("..", import.meta.url), stdio: "pipe" });

@@ -7,7 +7,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 rust-version = "1.88"
 license = "MIT"
@@ -16,7 +16,7 @@ authors = ["Fathom(x)"]
 homepage = "https://overpay.com/docs"
 
 [workspace.dependencies]
-overpay-nip98 = { path = "crates/overpay-nip98", version = "0.0.1" }
+overpay-nip98 = { path = "crates/overpay-nip98", version = "0.0.2" }
 
 sha2 = "0.10"
 rand = "0.8"
